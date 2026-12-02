@@ -206,6 +206,19 @@
   .fh-sold-btn.on{background:#7A3B2E;border-color:#7A3B2E;color:#F6EDE4;}
   .icon.soldbtn{font-size:10.5px;width:auto;padding:0 7px;color:#7A3B2E;white-space:nowrap;}
   .icon.soldbtn.on{background:#7A3B2E;color:#F6EDE4;}
+  .mcard .icon.soldbtn{width:auto !important;min-width:44px;padding:0 9px;}
+  /* "Highlight Sold Out": sold-out rows shown in the main sheet get the whole row coloured */
+  .view-pill.hl-pill.active{background:#E9C9BC;border-color:#7A3B2E;color:#7A3B2E;}
+  body.show-sold:not(.sold-mode) #tbody tr.sold-row > td,
+  body.show-sold:not(.sold-mode) #tbody tr.sold-row > td.rowno,
+  body.show-sold:not(.sold-mode) #tbody tr.sold-row > td.photo-cell{background:#F2D6CB !important;}
+  body.show-sold:not(.sold-mode) #tbody tr.sold-row > td:first-child{box-shadow:inset 4px 0 0 #7A3B2E;}
+  body.show-sold:not(.sold-mode) #tbody tr.sold-row input:not([type=checkbox]),
+  body.show-sold:not(.sold-mode) #tbody tr.sold-row textarea,
+  body.show-sold:not(.sold-mode) #tbody tr.sold-row select{background-color:#FBEDE7;}
+  body.show-sold:not(.sold-mode) .mcard.sold-row{background:#F2D6CB;border-color:#C99A88;box-shadow:inset 4px 0 0 #7A3B2E;}
+  body.show-sold:not(.sold-mode) tr.sold-row .rowno .rowtop::after,
+  body.show-sold:not(.sold-mode) .mcard.sold-row .mpos::after{content:"SOLD OUT";display:block;font-size:8.5px;letter-spacing:.06em;color:#7A3B2E;font-weight:700;margin-top:2px;}
   .filters-panel{max-width:1700px;margin:0 auto;padding:14px 32px;display:none;gap:14px;flex-wrap:wrap;background:var(--ivory-2);border-top:1px solid var(--hairline);border-bottom:1px solid var(--hairline);}
   .filters-panel.show{display:flex;}
   .filter-field{display:flex;flex-direction:column;gap:4px;}
@@ -929,7 +942,7 @@ applyPhoneLayout(computePhoneLayout());
       <div class="brandmark">Cup <span class="amp">&amp;</span> Saucer</div>
       <div class="eyebrow">Product Catalog · Data Entry</div>
       <h1>Master Product Data Entry</h1>
-      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.11.24.1</span></div>
+      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.12.2.1</span></div>
       <div class="user-line">
         Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name">
         <span class="save-status" id="saveStatus">Connecting…</span>
@@ -1015,6 +1028,7 @@ applyPhoneLayout(computePhoneLayout());
   <button class="view-pill" data-view="lowstock" onclick="applyView('lowstock')">Low Stock</button>
   <button class="view-pill" data-view="recent" onclick="applyView('recent')">Recently Added</button>
   <button class="view-pill sold-pill" data-view="sold" onclick="applyView('sold')" title="Products marked Sold Out — kept apart and not counted with the products">Sold Out <span class="sold-count" id="soldCount">0</span></button>
+  <button class="view-pill hl-pill" id="hlSoldBtn" onclick="toggleShowSold()" title="Show the Sold Out products in the main sheet too, with the whole row highlighted (they still aren't counted)">◐ Highlight Sold Out</button>
 </div>
 <div class="sold-note" id="soldNote">Sold Out list — these products are kept apart from the main list: numbered 1, 2, 3… on their own and not counted with the products. Tick some and press "↩ Back on sale" to return them to their place.</div>
 
@@ -1058,6 +1072,7 @@ applyPhoneLayout(computePhoneLayout());
   <div class="filter-field checkish"><input type="checkbox" id="fNoDesc" onchange="applyFilters()"><label>Missing description</label></div>
   <div class="filter-field checkish"><input type="checkbox" id="fNoDims" onchange="applyFilters()"><label>Missing dimensions</label></div>
   <div class="filter-field checkish"><input type="checkbox" id="fToday" onchange="applyFilters()"><label>Added today</label></div>
+  <div class="filter-field checkish"><input type="checkbox" id="fSold" onchange="applyFilters()"><label for="fSold">Sold out only</label></div>
   <div class="filter-field"><label>&nbsp;</label><button class="btn-ghost" onclick="resetFilters()">Reset Filters</button></div>
 </div>
 
@@ -1241,7 +1256,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.11.24.1';
+const APP_VERSION = '2026.12.2.1';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -1297,7 +1312,7 @@ if(SUPABASE_NOT_CONFIGURED){
 /* ========================================================================
    SCHEMA
    ======================================================================== */
-const CATALOG_VERSION = 7; // bump when the default catalog below changes, so saved configs pick it up once
+const CATALOG_VERSION = 8; // bump when the default catalog below changes, so saved configs pick it up once
 const CATEGORY_SUBCATS = {
   "Tableware": ["Dinner Sets","Plates","Bowls","Flatware","Serveware","Dessert","Platters","Salad & Pasta","Condiments & Dips","Cutlery","Napkins","Napkin Rings"],
   "Drinkware": ["Coffee","Tea","Cups","Mugs","Containers","Pots","Carafes"],
@@ -1901,6 +1916,7 @@ function applyConfig(data){
     // v7: options removed with the × (some by accident) are allowed back if a product still uses them
     Object.keys(customOptions).filter(k => k.startsWith('__removed__')).forEach(k => { customOptions[k] = []; });
   }
+  if(savedVersion < 8) renameSubcatInLists();   // v8: "Diffusers & Candles" is now "Diffusers & Censers"
   seedColorList();
   if(!HAS_SORT_COLUMN && Array.isArray(data.productOrder) && !orderSavePending){
     const changed = data.productOrder.join(',') !== productOrder.join(',');
@@ -2081,6 +2097,7 @@ async function fetchAllData(){
   const cfgRow = cfgRes && cfgRes.data;
   lastServerConfig = cfgRow && cfgRow.data ? JSON.parse(JSON.stringify(cfgRow.data)) : null;
   applyConfig(cfgRow && cfgRow.data);
+  renameSubcatInProducts();
   healOptionLists();
   setTimeout(offerOptionRecovery, 1500);
 
@@ -2230,6 +2247,7 @@ async function initApp(){
   }
   initialLoadDone = ok;
   if(ok) normalizeOrder();
+  syncShowSoldBtn();
   renderBody();
   updateUndoRedoButtons();
   setSaveStatus(ok ? 'Synced ✓ · live' : 'Offline — showing local backup, will resync automatically');
@@ -4110,6 +4128,41 @@ function confirmRecovery(){
 /* Self-healing lists: every value used on a product is in its dropdown (unless someone removed it
    on purpose with the ×). So if a shared list is ever overwritten — an old tab, a lost save — it
    rebuilds itself from the products the next time anyone opens the tool. */
+/* ---- Subcategory renamed: "Diffusers & Candles" → "Diffusers & Censers" (lists and every product) ---- */
+const SUBCAT_OLD_RE = /^diffusers?\s*(&|and)\s*candles?$/i, SUBCAT_NEW = "Diffusers & Censers";
+function renameSubcatInLists(){
+  try{
+    const fixList = list => {
+      if(!Array.isArray(list)) return list;
+      const out = [];
+      list.forEach(v => { const nv = SUBCAT_OLD_RE.test(String(v).trim()) ? SUBCAT_NEW : v; if(!out.some(x => String(x).toLowerCase() === String(nv).toLowerCase())) out.push(nv); });
+      list.length = 0; out.forEach(v => list.push(v)); return list;
+    };
+    Object.keys(CATEGORY_SUBCATS).forEach(c => fixList(CATEGORY_SUBCATS[c]));
+    Object.keys(customOptions).filter(k => !k.startsWith('__removed__')).forEach(k => fixList(customOptions[k]));
+    Object.keys(SUBSUBCATS).forEach(k => {            // its third-level list moves with it
+      if(!SUBCAT_OLD_RE.test(String(k).trim())) return;
+      const nk = Object.keys(SUBSUBCATS).find(x => x.toLowerCase() === SUBCAT_NEW.toLowerCase()) || SUBCAT_NEW;
+      SUBSUBCATS[nk] = SUBSUBCATS[nk] || [];
+      (SUBSUBCATS[k] || []).forEach(v => { if(!SUBSUBCATS[nk].some(x => String(x).toLowerCase() === String(v).toLowerCase())) SUBSUBCATS[nk].push(v); });
+      delete SUBSUBCATS[k];
+    });
+  }catch(e){ console.error('renameSubcatInLists', e); }
+}
+function renameSubcatInProducts(){
+  try{
+    const si = IDX["Subcategory"]; if(si === undefined) return;
+    const snap = cloneRows(); let n = 0;
+    rows.forEach(r => {
+      const parts = splitMulti(r.values[si]);
+      if(!parts.some(p => SUBCAT_OLD_RE.test(p))) return;
+      const out = [];
+      parts.forEach(p => { const nv = SUBCAT_OLD_RE.test(p) ? SUBCAT_NEW : p; if(!out.some(x => x.toLowerCase() === nv.toLowerCase())) out.push(nv); });
+      r.values[si] = joinMulti(out); stampEdit(r); n++;
+    });
+    if(n){ syncRowsDiff(snap, rows); logActivity && logActivity(`Subcategory renamed to "${SUBCAT_NEW}" on ${n} product(s)`); }
+  }catch(e){ console.error('renameSubcatInProducts', e); }
+}
 function healOptionLists(){
   try{
     const before = optionStoresSnapshot();
@@ -4681,7 +4734,7 @@ function vUpgradeLite(){
 /* A light, read-only stand-in row (same height) used only while flicking fast. */
 function buildLiteTr(row, rIdx){
   const tr = document.createElement('tr');
-  tr.className = 'v-lite'; tr.dataset.rowIndex = rIdx;
+  tr.className = 'v-lite' + (isSold(row) ? ' sold-row' : ''); tr.dataset.rowIndex = rIdx;
   tr.style.height = vRowH + 'px';
   let html = `<td class="rowno"><span class="rowtop"><span class="pos-num${isSold(row) ? ' sold-num' : ''}">${dispNo(rIdx)}</span></span></td>`;
   flatFields.forEach((f, i) => {
@@ -4780,6 +4833,7 @@ function buildRowTr(row, rIdx, dupeInfo){
     const sold = isSold(row);
     const tr = document.createElement('tr');
     tr.dataset.rowIndex = rIdx;
+    if(sold) tr.classList.add('sold-row');
     if(selectedRowIds.has(row.id)) tr.classList.add('selected-row');
 
     const rowNoTd = document.createElement('td');
@@ -5044,7 +5098,7 @@ function buildCard(row, status, pct, rowStarted, sel, placed, sold){
   const subLine = [sku ? `SKU ${sku}` : "No SKU yet", category].filter(Boolean).join(" · ");
   const id = row.id;
   const card = document.createElement('div');
-  card.className = 'mcard' + (sel ? ' selected' : '');
+  card.className = 'mcard' + (sel ? ' selected' : '') + (sold ? ' sold-row' : '');
   card.onclick = () => openFocusedMode(ri(id));
   card.innerHTML = `
       <div class="mcard-select" onclick="event.stopPropagation()">
@@ -5338,10 +5392,12 @@ function parseRowQuery(q){
   return { from: a, to: b, only: !!m[1] || m[3] !== undefined };
 }
 function buildFilterPass(){
-  const q = (document.getElementById('searchBox').value || "").toLowerCase().trim();
+  const inSold = soldOnlyNow();
+  syncSoldUi(inSold);
+  const q = isSoldQuery() ? "" : (document.getElementById('searchBox').value || "").toLowerCase().trim();   // typing "sold out" = show the Sold Out products
   const rowQ = q ? parseRowQuery(q) : null;
   const posOf = rowQ ? new Map(rows.map((r, i) => [r, dispNo(i)])) : null;
-  const inSold = soldMode;
+  const withSold = showSoldInMain;
   const onlyIncomplete = document.getElementById('onlyIncomplete').checked;
   const onlyDupes = document.getElementById('onlyDupes').checked;
   const onlyInvalid = document.getElementById('onlyInvalid').checked;
@@ -5356,7 +5412,7 @@ function buildFilterPass(){
   const fToday = document.getElementById('fToday').checked;
   const dupeInfo = getDupeSets();
   const pass = (row) => {
-    if(isSold(row) !== inSold) return false;          // the main list and the Sold Out list are kept apart
+    if(inSold ? !isSold(row) : (isSold(row) && !withSold)) return false;   // the main list and the Sold Out list are kept apart (unless "Highlight Sold Out" is on)
     let show = true;
     if(q){
       if(rowQ){
@@ -5388,7 +5444,8 @@ function buildFilterPass(){
 function visibleIdxIfFiltered(){
   const pass = buildFilterPass();
   const out = []; let all = 0;
-  rows.forEach((r, i) => { if(isSold(r) === soldMode) all++; if(pass(r)) out.push(i); });
+  const so = soldOnlyNow();
+  rows.forEach((r, i) => { if(so ? isSold(r) : (!isSold(r) || showSoldInMain)) all++; if(pass(r)) out.push(i); });
   return out.length === all ? null : out;
 }
 function applyFilters(forceRebuild){
@@ -5420,6 +5477,7 @@ function resetFilters(){
   document.getElementById('fNoDesc').checked = false;
   document.getElementById('fNoDims').checked = false;
   document.getElementById('fToday').checked = false;
+  document.getElementById('fSold').checked = false;
   document.getElementById('onlyIncomplete').checked = false;
   document.getElementById('onlyDupes').checked = false;
   document.getElementById('onlyInvalid').checked = false;
@@ -5433,12 +5491,32 @@ function toggleFiltersPanel(){
 
 /* ---- Saved views ---- */
 function setActiveView(name){
-  document.querySelectorAll('.view-pill').forEach(p=> p.classList.toggle('active', p.dataset.view===name));
+  document.querySelectorAll('.view-pill[data-view]').forEach(p=> p.classList.toggle('active', p.dataset.view===name));
   if(name !== 'sold') setSoldMode(false);
 }
 function setSoldMode(on){
   soldMode = !!on;
-  document.body.classList.toggle('sold-mode', soldMode);
+  syncSoldUi(soldOnlyNow());
+}
+/* Sold Out only: the "Sold Out" button, the "Sold out only" filter, or typing "sold out" in the search */
+function isSoldQuery(){ const el = document.getElementById('searchBox'); return !!el && /^\s*sold[\s\-_]*(out)?\s*$/i.test(el.value || ''); }
+function soldOnlyNow(){ const f = document.getElementById('fSold'); return soldMode || !!(f && f.checked) || isSoldQuery(); }
+function syncSoldUi(on){
+  document.body.classList.toggle('sold-mode', !!on);
+  const p = document.querySelector('.view-pill.sold-pill');
+  if(p) p.classList.toggle('active', !!on);
+}
+/* "Highlight Sold Out": show the Sold Out products in the main sheet too, whole row coloured */
+let showSoldInMain = (()=>{ try{ return localStorage.getItem('cs_pde_show_sold') === '1'; }catch(e){ return false; } })();
+function syncShowSoldBtn(){
+  document.body.classList.toggle('show-sold', showSoldInMain);
+  const b = document.getElementById('hlSoldBtn'); if(b) b.classList.toggle('active', showSoldInMain);
+}
+function toggleShowSold(){
+  showSoldInMain = !showSoldInMain;
+  try{ localStorage.setItem('cs_pde_show_sold', showSoldInMain ? '1' : '0'); }catch(e){}
+  syncShowSoldBtn();
+  applyFilters();
 }
 function applyView(name){
   const wasSold = soldMode;
@@ -5465,6 +5543,7 @@ function resetFiltersQuiet(){
   document.getElementById('fNoDesc').checked = false;
   document.getElementById('fNoDims').checked = false;
   document.getElementById('fToday').checked = false;
+  document.getElementById('fSold').checked = false;
   document.getElementById('onlyIncomplete').checked = false;
   document.getElementById('onlyDupes').checked = false;
   document.getElementById('onlyInvalid').checked = false;
@@ -6276,7 +6355,7 @@ function deliverFile(blob, name, summary){
 }
 
 function exportCSV(){
-  const filled = rows.filter(r => rowHasAnyValue(r) && isSold(r) === soldMode);   // the list being looked at (main list or Sold Out)
+  const filled = rows.filter(r => rowHasAnyValue(r) && isSold(r) === soldOnlyNow());   // the list being looked at (main list or Sold Out)
   const picked = filled.filter(r => selectedRowIds.has(r.id));
   const list = picked.length ? picked : filled;
   if(!list.length){ showToast('There are no products to export yet'); return; }
@@ -6404,7 +6483,7 @@ async function photoToJpeg(url){
   return { data: new Uint8Array(await out.arrayBuffer()), w, h };
 }
 async function exportExcel(){
-  const filled = rows.filter(r => rowHasAnyValue(r) && isSold(r) === soldMode);   // the list being looked at (main list or Sold Out)
+  const filled = rows.filter(r => rowHasAnyValue(r) && isSold(r) === soldOnlyNow());   // the list being looked at (main list or Sold Out)
   const picked = filled.filter(r => selectedRowIds.has(r.id));
   const list = picked.length ? picked : filled;
   if(!list.length){ showToast('There are no products to export yet'); return; }
@@ -6555,12 +6634,12 @@ document.addEventListener('click', e => { if(!e.target.closest('.export-wrap')) 
 
 function copyAsCSV(){
   const header = flatFields.map(f => f.name);
-  const csvRows = [header, ...rows.filter(r => rowHasAnyValue(r) && isSold(r) === soldMode).map(r=>r.values.slice(0, flatFields.length))];
+  const csvRows = [header, ...rows.filter(r => rowHasAnyValue(r) && isSold(r) === soldOnlyNow()).map(r=>r.values.slice(0, flatFields.length))];
   const csv = csvRows.map(r => r.map(c => `"${(c||"").toString().replace(/"/g,'""')}"`).join(",")).join("\n");
   writeClipboard(csv).then(()=>showToast('All products copied as CSV')).catch(()=>showToast('Copy failed — use Export CSV instead'));
 }
 function copyAsJSON(){
-  const out = rows.filter(r => rowHasAnyValue(r) && isSold(r) === soldMode).map(row => {
+  const out = rows.filter(r => rowHasAnyValue(r) && isSold(r) === soldOnlyNow()).map(row => {
     const obj = {};
     flatFields.forEach((f, i) => obj[f.name] = row.values[i] || "");
     return obj;
