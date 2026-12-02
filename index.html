@@ -199,26 +199,23 @@
   body.sold-mode .sold-note{display:block;}
   .pos-num.sold-num{color:#7A3B2E;font-weight:600;}
   .pos-num.sold-num.mpos{display:block;margin-top:8px;width:34px;text-align:center;font-size:12px;min-width:0;}
-  .bulk-bar .sold-off-btn{display:none;}
-  body.sold-mode .bulk-bar .sold-off-btn{display:inline-block;}
   body.sold-mode .bulk-bar .sold-on-btn, body.sold-mode .bulk-bar .bulk-move{display:none;}
   .fh-sold-btn{font:inherit;font-size:11px;padding:3px 10px;border-radius:20px;border:1px solid #B9A38B;background:transparent;color:#7A3B2E;cursor:pointer;}
   .fh-sold-btn.on{background:#7A3B2E;border-color:#7A3B2E;color:#F6EDE4;}
   .icon.soldbtn{font-size:10.5px;width:auto;padding:0 7px;color:#7A3B2E;white-space:nowrap;}
   .icon.soldbtn.on{background:#7A3B2E;color:#F6EDE4;}
   .mcard .icon.soldbtn{width:auto !important;min-width:44px;padding:0 9px;}
-  /* "Highlight Sold Out": sold-out rows shown in the main sheet get the whole row coloured */
-  .view-pill.hl-pill.active{background:#E9C9BC;border-color:#7A3B2E;color:#7A3B2E;}
-  body.show-sold:not(.sold-mode) #tbody tr.sold-row > td,
-  body.show-sold:not(.sold-mode) #tbody tr.sold-row > td.rowno,
-  body.show-sold:not(.sold-mode) #tbody tr.sold-row > td.photo-cell{background:#F2D6CB !important;}
-  body.show-sold:not(.sold-mode) #tbody tr.sold-row > td:first-child{box-shadow:inset 4px 0 0 #7A3B2E;}
-  body.show-sold:not(.sold-mode) #tbody tr.sold-row input:not([type=checkbox]),
-  body.show-sold:not(.sold-mode) #tbody tr.sold-row textarea,
-  body.show-sold:not(.sold-mode) #tbody tr.sold-row select{background-color:#FBEDE7;}
-  body.show-sold:not(.sold-mode) .mcard.sold-row{background:#F2D6CB;border-color:#C99A88;box-shadow:inset 4px 0 0 #7A3B2E;}
-  body.show-sold:not(.sold-mode) tr.sold-row .rowno .rowtop::after,
-  body.show-sold:not(.sold-mode) .mcard.sold-row .mpos::after{content:"SOLD OUT";display:block;font-size:8.5px;letter-spacing:.06em;color:#7A3B2E;font-weight:700;margin-top:2px;}
+  /* Sold Out products stay in their place: whole row in a light red, "SOLD" instead of a number */
+  body:not(.sold-mode) #tbody tr.sold-row > td{background:#FBE5E3 !important;}
+  body:not(.sold-mode) #tbody tr.sold-row > td:first-child{box-shadow:inset 4px 0 0 #D9534F;}
+  body:not(.sold-mode) #tbody tr.sold-row input:not([type=checkbox]),
+  body:not(.sold-mode) #tbody tr.sold-row textarea,
+  body:not(.sold-mode) #tbody tr.sold-row select{background-color:#FFF4F3;}
+  body:not(.sold-mode) .mcard.sold-row{background:#FBE5E3;border-color:#EDB5B0;box-shadow:inset 4px 0 0 #D9534F;}
+  .sold-tag{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.06em;color:#B0332E;}
+  body:not(.sold-mode) .pos-num.sold-num{display:none;}
+  body.sold-mode .sold-tag{display:none;}
+  .mcard .sold-tag{display:block;margin-top:10px;width:40px;text-align:center;}
   .filters-panel{max-width:1700px;margin:0 auto;padding:14px 32px;display:none;gap:14px;flex-wrap:wrap;background:var(--ivory-2);border-top:1px solid var(--hairline);border-bottom:1px solid var(--hairline);}
   .filters-panel.show{display:flex;}
   .filter-field{display:flex;flex-direction:column;gap:4px;}
@@ -942,7 +939,7 @@ applyPhoneLayout(computePhoneLayout());
       <div class="brandmark">Cup <span class="amp">&amp;</span> Saucer</div>
       <div class="eyebrow">Product Catalog · Data Entry</div>
       <h1>Master Product Data Entry</h1>
-      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.12.2.1</span></div>
+      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.12.2.2</span></div>
       <div class="user-line">
         Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name">
         <span class="save-status" id="saveStatus">Connecting…</span>
@@ -1028,9 +1025,8 @@ applyPhoneLayout(computePhoneLayout());
   <button class="view-pill" data-view="lowstock" onclick="applyView('lowstock')">Low Stock</button>
   <button class="view-pill" data-view="recent" onclick="applyView('recent')">Recently Added</button>
   <button class="view-pill sold-pill" data-view="sold" onclick="applyView('sold')" title="Products marked Sold Out — kept apart and not counted with the products">Sold Out <span class="sold-count" id="soldCount">0</span></button>
-  <button class="view-pill hl-pill" id="hlSoldBtn" onclick="toggleShowSold()" title="Show the Sold Out products in the main sheet too, with the whole row highlighted (they still aren't counted)">◐ Highlight Sold Out</button>
 </div>
-<div class="sold-note" id="soldNote">Sold Out list — these products are kept apart from the main list: numbered 1, 2, 3… on their own and not counted with the products. Tick some and press "↩ Back on sale" to return them to their place.</div>
+<div class="sold-note" id="soldNote">Showing only the Sold Out products, numbered 1, 2, 3… on their own. In the main sheet they stay in their place with the row highlighted, and they aren't counted. Tick some and press "↩ Back on sale" to unmark them.</div>
 
 <div class="filters-panel" id="filtersPanel">
   <div class="filter-field">
@@ -1256,7 +1252,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.2.1';
+const APP_VERSION = '2026.12.2.2';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -2247,7 +2243,6 @@ async function initApp(){
   }
   initialLoadDone = ok;
   if(ok) normalizeOrder();
-  syncShowSoldBtn();
   renderBody();
   updateUndoRedoButtons();
   setSaveStatus(ok ? 'Synced ✓ · live' : 'Offline — showing local backup, will resync automatically');
@@ -2663,8 +2658,8 @@ function deleteRow(idx){
    (and its own SKU / Barcode, which must stay unique). Undo (Ctrl+Z) puts it back. */
 /* the product above in the same list (main list or Sold Out), or -1 */
 function rowAboveIdx(idx){
-  const sold = isSold(rows[idx]);
-  for(let i = idx - 1; i >= 0; i--) if(isSold(rows[i]) === sold) return i;
+  if(!soldOnlyNow()) return idx - 1;
+  for(let i = idx - 1; i >= 0; i--) if(isSold(rows[i])) return i;
   return -1;
 }
 function copyFromRowAbove(idx){
@@ -2688,9 +2683,9 @@ function fillDownColumn(fromRowIdx, cIdx){
   if(remaining<=0) return;
   if(remaining>15 && !confirm(`Fill this value down into ${remaining} rows below?`)) return;
   mutateWithHistory(`Filled "${value}" down ${remaining} row(s) in ${flatFields[cIdx].name}`, ()=>{
-    const srcSold = isSold(rows[fromRowIdx]);
+    const onlySold = soldOnlyNow();
     for(let i=fromRowIdx+1;i<rows.length;i++){
-      if(isSold(rows[i]) !== srcSold) continue;           // only the list being looked at
+      if(onlySold && !isSold(rows[i])) continue;           // Sold Out view: only the sold out products
       if(isNotApplicable(rows[i].values[IDX["Main Category"]], flatFields[cIdx].name)) continue;
       rows[i].values[cIdx] = value;
       stampEdit(rows[i]);
@@ -3524,12 +3519,9 @@ function applyProductOrder(){
    specific position (even while still empty). Other empty rows sit at the bottom. */
 function isPlaced(r){ return rowHasAnyValue(r) || (typeof r.sortOrder === 'number' && isFinite(r.sortOrder)); }
 function renumberOrder(){
-  // main list: 1, 2, 3…  ·  sold-out list: its own numbers, kept after the main list
-  const main = [], sold = [], loose = [];
-  rows.forEach(r => (!isPlaced(r) ? loose : isSold(r) ? sold : main).push(r));
-  if(sold.length){ const arranged = main.concat(sold, loose); if(arranged.some((r, i) => r !== rows[i])) rows = arranged; }
-  main.forEach((r, i) => { r.sortOrder = i + 1; });
-  sold.forEach((r, i) => { r.sortOrder = SOLD_BASE + i + 1; });
+  // the saved order keeps Sold Out products in their own place; only the numbers on screen skip them
+  let n = 0;
+  rows.forEach(r=>{ if(isPlaced(r)){ n += 1; r.sortOrder = n; } });
   numCacheClear();
 }
 /* ---- Numbers shown on screen: the main list counts 1, 2, 3… without the sold-out products;
@@ -3561,26 +3553,12 @@ function setSoldOut(ids, on){
   if(!list.length) return 0;
   const nameOf = r => (r.values[IDX["Product Name EN"]] || '').trim() || (r.values[IDX["SKU"]] || '').trim() || 'product';
   const label = list.length === 1 ? `${on ? 'Marked as Sold Out' : 'Back on sale'}: ${nameOf(list[0])}` : `${on ? 'Marked as Sold Out' : 'Put back on sale'}: ${list.length} products`;
-  let backAt = [];
   mutateWithHistory(label, ()=>{
-    if(on){
-      const nums = list.map(r => dispNo(rows.indexOf(r)));          // remember where each one was in the main list
-      const maxSold = rows.reduce((m, r) => isSold(r) && typeof r.sortOrder === 'number' ? Math.max(m, r.sortOrder) : m, SOLD_BASE);
-      list.forEach((r, k) => { r.values[SOLD_IDX] = String(nums[k]); r.sortOrder = maxSold + 1 + k; stampEdit(r); });   // newest at the end of the sold-out list
-    } else {
-      // back to the number it had before (or the end of the list if that number no longer exists)
-      const items = list.map(r => ({ r, n: parseInt(r.values[SOLD_IDX], 10) })).sort((a, b) => (a.n || 1e9) - (b.n || 1e9));
-      items.forEach(({ r, n }, k) => { r.values[SOLD_IDX] = ''; r.sortOrder = (n > 0 ? n - 0.5 : SOLD_BASE - 1) + k * 1e-6; stampEdit(r); });
-    }
-    const idx = rows.map((r, i) => ({ r, i, p: (typeof r.sortOrder === 'number' && isFinite(r.sortOrder) && isPlaced(r)) ? r.sortOrder : Infinity }));
-    idx.sort((a, b) => (a.p - b.p) || (a.i - b.i));
-    rows = idx.map(x => x.r);
-    renumberOrder();
-    if(!on) backAt = list.map(r => r.sortOrder);
+    // stays exactly where it is — only marked (whole row highlighted, not counted)
+    list.forEach(r => { r.values[SOLD_IDX] = on ? '1' : ''; stampEdit(r); });
   });
-  commitOrder();
-  if(on) showToast(list.length === 1 ? `Moved to Sold Out — it's no longer counted with the products` : `${list.length} products moved to Sold Out`, { label:'Undo', fn: undo });
-  else showToast(list.length === 1 ? `Back on sale as #${backAt[0]}` : `${list.length} products are back on sale`, { label:'Undo', fn: undo });
+  if(on) showToast(list.length === 1 ? `Marked Sold Out — it stays in its place, highlighted, and isn't counted` : `${list.length} products marked Sold Out`, { label:'Undo', fn: undo });
+  else showToast(list.length === 1 ? `Back on sale` : `${list.length} products are back on sale`, { label:'Undo', fn: undo });
   return list.length;
 }
 function toggleSold(rIdx){ const r = rows[rIdx]; if(!r) return; setSoldOut([r.id], !isSold(r)); }
@@ -3593,7 +3571,7 @@ function bulkSoldOut(on){
 /* Insert a new, empty product at a position: everything from that position down moves by one.
    e.g. insert below #55 → the new row becomes #56, old #56 becomes #57, and so on. */
 function insertRowAt(index){
-  index = Math.max(0, Math.min(index, mainPlacedCount()));
+  index = Math.max(0, Math.min(index, rows.filter(isPlaced).length));
   const nr = newRow();
   nr.sortOrder = index + 0.5;              // temporary, renumbered right away
   mutateWithHistory(`Inserted a new product at position ${index+1}`, ()=>{
@@ -3803,12 +3781,12 @@ function normalizeOrder(){
   const placed = rows.filter(r => typeof r.sortOrder === 'number' && isFinite(r.sortOrder));
   const seen = new Set(); let bad = false;
   // also: a Sold Out product must sit in the sold-out numbers, and a product on sale in the main numbers
-  placed.forEach(r => { if(seen.has(r.sortOrder)) bad = true; seen.add(r.sortOrder); if(isSold(r) !== (r.sortOrder >= SOLD_BASE)) bad = true; });
+  placed.forEach(r => { if(seen.has(r.sortOrder)) bad = true; seen.add(r.sortOrder); if(r.sortOrder >= SOLD_BASE) bad = true; });
   if(!bad) return false;
-  const key = r => isSold(r) ? (r.sortOrder >= SOLD_BASE ? r.sortOrder : Infinity) : (r.sortOrder < SOLD_BASE ? r.sortOrder : SOLD_BASE - 1);
-  placed.sort((a, b) => (isSold(a) - isSold(b)) || (key(a) - key(b)) || (a.sortOrder - b.sortOrder) || (String(a.id) < String(b.id) ? -1 : 1));
-  let n = 0, s = 0;
-  placed.forEach(r => { const v = isSold(r) ? SOLD_BASE + (++s) : ++n; if(r.sortOrder !== v){ r.sortOrder = v; markOrderUnsaved(r); } });
+  // (a number far away = an item marked Sold Out by the version of Nov 24 → it goes back where it was)
+  const key = r => r.sortOrder >= SOLD_BASE ? ((parseInt(r.values[SOLD_IDX], 10) || 1e9) - 0.5) : r.sortOrder;
+  placed.sort((a, b) => (key(a) - key(b)) || (String(a.id) < String(b.id) ? -1 : 1));
+  placed.forEach((r, i) => { if(r.sortOrder !== i + 1){ r.sortOrder = i + 1; markOrderUnsaved(r); } });
   numCacheClear();
   return true;
 }
@@ -4319,14 +4297,26 @@ function applyGroupOrder(newRows, label){
 }
 function groupLabel(n, first){ return `Moved ${n} products to #${first}–#${first + n - 1}`; }
 /* Put the block so that it starts at rest-position `at` (0-based, counted without the block) */
-function placeGroupAt(idxs, at){
+function placeGroupAt(idxs, at, atIsMainNo){
   const set = new Set(idxs.map(i => rows[i].id));
   const moving = idxs.map(i => rows[i]);
   const rest = rows.filter(r => !set.has(r.id));
   let restPlaced = 0; rest.forEach((r, i) => { if(isPlaced(r)) restPlaced = i + 1; });
+  if(atIsMainNo){   // "at" counts only products on sale (Sold Out ones keep their places, unnumbered)
+    let c = 0, k = restPlaced;
+    for(let i = 0; i < rest.length; i++){ if(isPlaced(rest[i]) && !isSold(rest[i])){ if(c === at){ k = i; break; } c++; } }
+    at = k;
+  }
   at = Math.max(0, Math.min(restPlaced, at));
   const next = rest.slice(0, at).concat(moving, rest.slice(at));
-  return { next, first: at + 1 };
+  const first = next.slice(0, at).filter(r => isPlaced(r) && !isSold(r)).length + 1;
+  return { next, first };
+}
+/* array index of the product that shows number n in the main list */
+function idxOfMainNo(n){
+  let c = 0, last = -1;
+  for(let i = 0; i < rows.length; i++){ const r = rows[i]; if(!isPlaced(r)) continue; last = i; if(!isSold(r) && ++c === n) return i; }
+  return last;
 }
 function moveGroupTo(idxs, insertBefore, keepView){
   // insertBefore = index in the current list the block should land in front of
@@ -4430,7 +4420,7 @@ function setPosition(rIdx, raw, el){
   const grp = groupFor(rIdx);
   if(grp){
     // ticked products move together: the block starts at the number you typed
-    const { next, first } = placeGroupAt(grp, target - 1);
+    const { next, first } = placeGroupAt(grp, target - 1, true);
     const view = holdView();
     if(applyGroupOrder(next, groupLabel(grp.length, first))) showToast(`${grp.length} products moved to #${first}–#${first + grp.length - 1}`);
     else if(el) el.value = dispNo(rIdx);
@@ -4438,7 +4428,7 @@ function setPosition(rIdx, raw, el){
     return;
   }
   if(target === dispNo(rIdx)){ if(el) el.value = target; return; }
-  const to = target - 1;
+  const to = idxOfMainNo(target);
   // Stay exactly where you are on the page — the product moves, the screen doesn't.
   const sc = tableScrollEl();
   const keep = { win: window.scrollY, tbl: sc ? sc.scrollTop : 0 };
@@ -4472,7 +4462,7 @@ const SORT_LABELS = {
 };
 function applySort(key){
   if(!key || !SORT_LABELS[key]) return;
-  const filled = rows.filter(r => rowHasAnyValue(r) && !isSold(r));   // the main list only — Sold Out keeps its own order
+  const filled = rows.filter(rowHasAnyValue);
   if(filled.length < 2) return;
   if(!confirm(`Sort all products by "${SORT_LABELS[key]}"?\n\nThis changes the order for everyone. You can undo it with Ctrl/Cmd+Z.`)) return;
   const v = (r, f) => (r.values[IDX[f]] || '').toString().trim();
@@ -4493,7 +4483,7 @@ function applySort(key){
   }[key];
   mutateWithHistory(`Sorted products by ${SORT_LABELS[key]}`, ()=>{
     const sorted = filled.map((r,i)=>({r,i})).sort((a,b)=> cmp(a.r,b.r) || (a.i-b.i)).map(x=>x.r);
-    rows = sorted.concat(rows.filter(r => rowHasAnyValue(r) && isSold(r)), rows.filter(r=>!rowHasAnyValue(r)));
+    rows = sorted.concat(rows.filter(r=>!rowHasAnyValue(r)));
     renumberOrder();
   });
   commitOrder();
@@ -4736,7 +4726,7 @@ function buildLiteTr(row, rIdx){
   const tr = document.createElement('tr');
   tr.className = 'v-lite' + (isSold(row) ? ' sold-row' : ''); tr.dataset.rowIndex = rIdx;
   tr.style.height = vRowH + 'px';
-  let html = `<td class="rowno"><span class="rowtop"><span class="pos-num${isSold(row) ? ' sold-num' : ''}">${dispNo(rIdx)}</span></span></td>`;
+  let html = `<td class="rowno"><span class="rowtop">${isSold(row) ? '<span class="sold-tag">SOLD</span>' : ''}<span class="pos-num${isSold(row) ? ' sold-num' : ''}">${dispNo(rIdx)}</span></span></td>`;
   flatFields.forEach((f, i) => {
     const v = row.values[i];
     if(f.type === 'image') html += `<td class="td-img"><div class="lite-img">${v ? imgTag(v) : ''}</div></td>`;
@@ -4841,7 +4831,7 @@ function buildRowTr(row, rIdx, dupeInfo){
     rowNoTd.innerHTML = `
       <span class="rowtop">
         <input type="checkbox" class="row-select" ${selectedRowIds.has(row.id)?'checked':''} onchange="toggleRowSelect(${row.id}, this.checked)">
-        <span class="status-dot ${statusClass(status)}" title="${status} · ${pct}% complete"></span>${sold ? `<span class="pos-num sold-num" title="Sold Out #${dispNo(rIdx)}">${dispNo(rIdx)}</span>` : isPlaced(row) ? posInputHTML(rIdx) : `<span class="pos-num">${dispNo(rIdx)}</span>`}
+        <span class="status-dot ${statusClass(status)}" title="${status} · ${pct}% complete"></span>${sold ? `<span class="sold-tag" title="Sold Out — not counted">SOLD</span><span class="pos-num sold-num" title="Sold Out #${dispNo(rIdx)}">${dispNo(rIdx)}</span>` : isPlaced(row) ? posInputHTML(rIdx) : `<span class="pos-num">${dispNo(rIdx)}</span>`}
         ${isPlaced(row) && !sold ? `<span class="drag-handle" title="Drag to reorder">⠿</span>` : ``}
         <button type="button" class="row-more" title="Row actions" onclick="openRowMenu(event, ${rIdx})">⋯</button>
       </span>
@@ -5106,7 +5096,7 @@ function buildCard(row, status, pct, rowStarted, sel, placed, sold){
         ${placed ? `<input class="pos-input mpos" type="text" inputmode="numeric" value="" aria-label="Position"
           title="Position — type a new number and press Enter to move this product"
           onfocus="this.select()" onkeydown="posKey(event, this, ri(${id}))" onchange="setPosition(ri(${id}), this.value, this)">` : ``}
-        ${sold ? `<span class="pos-num sold-num mpos" title="Sold Out number"></span>` : ``}
+        ${sold ? `<span class="sold-tag">SOLD</span><span class="pos-num sold-num mpos" title="Sold Out number"></span>` : ``}
       </div>
       <div class="mcard-thumb">${imgUrl ? imgTag(imgUrl) : `<span class="mcard-noimg">No photo</span>`}</div>
       <div class="mcard-body">
@@ -5175,7 +5165,7 @@ function renderBody(){
     const sn = card.querySelector('.sold-num'); if(sn) sn.textContent = dispNo(rIdx);
     const up = card.querySelector('button[title="Move up"]'), dn = card.querySelector('button[title="Move down"]');
     if(up) up.disabled = rIdx === 0;
-    if(dn) dn.disabled = !(rIdx + 1 < rows.length && isPlaced(rows[rIdx + 1]) && !isSold(rows[rIdx + 1]));
+    if(dn) dn.disabled = !(rIdx + 1 < rows.length && isPlaced(rows[rIdx + 1]));
     cfrag.appendChild(card);
     liveIds.add(row.id);
    }
@@ -5397,7 +5387,7 @@ function buildFilterPass(){
   const q = isSoldQuery() ? "" : (document.getElementById('searchBox').value || "").toLowerCase().trim();   // typing "sold out" = show the Sold Out products
   const rowQ = q ? parseRowQuery(q) : null;
   const posOf = rowQ ? new Map(rows.map((r, i) => [r, dispNo(i)])) : null;
-  const withSold = showSoldInMain;
+
   const onlyIncomplete = document.getElementById('onlyIncomplete').checked;
   const onlyDupes = document.getElementById('onlyDupes').checked;
   const onlyInvalid = document.getElementById('onlyInvalid').checked;
@@ -5412,7 +5402,7 @@ function buildFilterPass(){
   const fToday = document.getElementById('fToday').checked;
   const dupeInfo = getDupeSets();
   const pass = (row) => {
-    if(inSold ? !isSold(row) : (isSold(row) && !withSold)) return false;   // the main list and the Sold Out list are kept apart (unless "Highlight Sold Out" is on)
+    if(inSold && !isSold(row)) return false;          // "Sold Out" view / filter / search: only the sold out products
     let show = true;
     if(q){
       if(rowQ){
@@ -5445,7 +5435,7 @@ function visibleIdxIfFiltered(){
   const pass = buildFilterPass();
   const out = []; let all = 0;
   const so = soldOnlyNow();
-  rows.forEach((r, i) => { if(so ? isSold(r) : (!isSold(r) || showSoldInMain)) all++; if(pass(r)) out.push(i); });
+  rows.forEach((r, i) => { if(!so || isSold(r)) all++; if(pass(r)) out.push(i); });
   return out.length === all ? null : out;
 }
 function applyFilters(forceRebuild){
@@ -5506,18 +5496,7 @@ function syncSoldUi(on){
   const p = document.querySelector('.view-pill.sold-pill');
   if(p) p.classList.toggle('active', !!on);
 }
-/* "Highlight Sold Out": show the Sold Out products in the main sheet too, whole row coloured */
-let showSoldInMain = (()=>{ try{ return localStorage.getItem('cs_pde_show_sold') === '1'; }catch(e){ return false; } })();
-function syncShowSoldBtn(){
-  document.body.classList.toggle('show-sold', showSoldInMain);
-  const b = document.getElementById('hlSoldBtn'); if(b) b.classList.toggle('active', showSoldInMain);
-}
-function toggleShowSold(){
-  showSoldInMain = !showSoldInMain;
-  try{ localStorage.setItem('cs_pde_show_sold', showSoldInMain ? '1' : '0'); }catch(e){}
-  syncShowSoldBtn();
-  applyFilters();
-}
+
 function applyView(name){
   const wasSold = soldMode;
   resetFiltersQuiet();
@@ -5944,8 +5923,8 @@ function closeFocusedMode(){
 /* Previous / next product in the same list (the main list, or the Sold Out list) */
 function focusedNeighbour(d){
   const cur = rows[focusedRowIdx]; if(!cur) return -1;
-  const sold = isSold(cur);
-  for(let i = focusedRowIdx + d; i >= 0 && i < rows.length; i += d) if(isSold(rows[i]) === sold) return i;
+  const only = soldOnlyNow() && isSold(cur);
+  for(let i = focusedRowIdx + d; i >= 0 && i < rows.length; i += d) if(!only || isSold(rows[i])) return i;
   return -1;
 }
 function focusedPrev(){ refocusById(); const i = focusedNeighbour(-1); if(i > -1){ focusedRowIdx = i; focusedRowId = rows[i].id; renderFocusedMode(); } }
