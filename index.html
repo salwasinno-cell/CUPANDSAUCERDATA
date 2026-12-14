@@ -69,6 +69,12 @@
   .stat .num{font-size:19px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;}
   .stat .num.warn{color:var(--danger);}
   .stat .num.amber{color:var(--warn);}
+  .stat-click{cursor:pointer;border-radius:4px;-webkit-tap-highlight-color:transparent;}
+  .stat-click:hover .num, .stat-click:focus-visible .num{text-decoration:underline;text-underline-offset:3px;}
+  .stat-click.on .num{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;}
+  .stat-click .lbl::after{content:" ›";opacity:.55;}
+  .q-link{cursor:pointer;text-decoration:underline;text-decoration-color:rgba(0,0,0,0.25);text-underline-offset:3px;}
+  .q-link:hover{text-decoration-color:currentColor;}
   .stat .lbl{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--ink-soft);}
   .filter-row{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
   .filter-row label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-soft);cursor:pointer;user-select:none;}
@@ -939,7 +945,7 @@ applyPhoneLayout(computePhoneLayout());
       <div class="brandmark">Cup <span class="amp">&amp;</span> Saucer</div>
       <div class="eyebrow">Product Catalog · Data Entry</div>
       <h1>Master Product Data Entry</h1>
-      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.12.2.2</span></div>
+      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.12.15.1</span></div>
       <div class="user-line">
         Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name">
         <span class="save-status" id="saveStatus">Connecting…</span>
@@ -990,14 +996,14 @@ applyPhoneLayout(computePhoneLayout());
 </div>
 
 <div class="stats">
-  <div class="stat"><div class="num" id="statRows">0</div><div class="lbl">Products</div></div>
+  <div class="stat stat-click" role="button" tabindex="0" title="All the products (Sold Out ones not counted). Click to show them all." onclick="statClick('all')" onkeydown="if(event.key==='Enter')statClick('all')"><div class="num" id="statRows">0</div><div class="lbl">Products</div></div>
   <div class="stat"><div class="num" id="statFields">0</div><div class="lbl">Fields Tracked</div></div>
   <div class="stat"><div class="num" id="statFilled">0%</div><div class="lbl">Cells Filled</div></div>
-  <div class="stat"><div class="num warn" id="statIncomplete">0</div><div class="lbl">Missing Required</div></div>
-  <div class="stat"><div class="num warn" id="statDupes">0</div><div class="lbl">Duplicate SKU/Barcode</div></div>
-  <div class="stat"><div class="num amber" id="statInvalid">0</div><div class="lbl">Invalid Values</div></div>
-  <div class="stat"><div class="num amber" id="statNoImage">0</div><div class="lbl">Missing Images</div></div>
-  <div class="stat"><div class="num" id="statReady">0</div><div class="lbl">Ready to Publish</div></div>
+  <div class="stat stat-click" role="button" tabindex="0" title="Products with at least one required field (marked *) still empty. Click to show only them." onclick="statClick('missing')" onkeydown="if(event.key==='Enter')statClick('missing')"><div class="num warn" id="statIncomplete">0</div><div class="lbl">Missing Required</div></div>
+  <div class="stat stat-click" role="button" tabindex="0" title="Products whose SKU or barcode is used by another product. Click to show only them." onclick="statClick('dupes')" onkeydown="if(event.key==='Enter')statClick('dupes')"><div class="num warn" id="statDupes">0</div><div class="lbl">Duplicate SKU/Barcode</div></div>
+  <div class="stat stat-click" role="button" tabindex="0" title="Products with a value in the wrong format, e.g. a barcode that is not 13 digits. Click to show only them." onclick="statClick('invalid')" onkeydown="if(event.key==='Enter')statClick('invalid')"><div class="num amber" id="statInvalid">0</div><div class="lbl">Invalid Values</div></div>
+  <div class="stat stat-click" role="button" tabindex="0" title="Products with no photo yet. Click to show only them." onclick="statClick('noimage')" onkeydown="if(event.key==='Enter')statClick('noimage')"><div class="num amber" id="statNoImage">0</div><div class="lbl">Missing Images</div></div>
+  <div class="stat stat-click" role="button" tabindex="0" title="Products approved or published. Click to show only them." onclick="statClick('ready')" onkeydown="if(event.key==='Enter')statClick('ready')"><div class="num" id="statReady">0</div><div class="lbl">Ready to Publish</div></div>
   <div class="stat"><div class="num" id="statAvgCompletion">0%</div><div class="lbl">Avg. Completion</div></div>
 
 </div>
@@ -1252,7 +1258,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.2.2';
+const APP_VERSION = '2026.12.15.1';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -5346,7 +5352,7 @@ function updateStats(){
 
   const incomplete = P.filter(r=>computeStatus(r)==='Incomplete').length;
   const awaitingReview = P.filter(r=>computeStatus(r)==='Needs Review' || computeStatus(r)==='Ready for Review').length;
-  document.getElementById('queueText').innerHTML = `Queue: <strong>${P.length}</strong> products · <strong>${incomplete}</strong> incomplete · <strong>${awaitingReview}</strong> awaiting review`;
+  document.getElementById('queueText').innerHTML = `Queue: <span class="q-link" onclick="statClick('all')" title="Show all products"><strong>${P.length}</strong> products</span> · <span class="q-link" onclick="statClick('incomplete')" title="Incomplete = a required field (*) is empty or a value is in the wrong format. Click to show only them."><strong>${incomplete}</strong> incomplete</span> · <span class="q-link" onclick="statClick('review')" title="Complete products not approved yet. Click to show only them."><strong>${awaitingReview}</strong> awaiting review</span>`;
 
   refreshFilterOptions();
 }
@@ -5426,6 +5432,7 @@ function buildFilterPass(){
     if(show && activeViewExtra==='noimage') show = !rowHasImage(row);
     if(show && activeViewExtra==='noarabic') show = rowMissingArabic(row);
     if(show && activeViewExtra==='ready') { const s=computeStatus(row); show = (s==='Ready'||s==='Published'); }
+    if(show && activeViewExtra==='review') { const s=computeStatus(row); show = (s==='Needs Review'||s==='Ready for Review'); }
     return show;
   };
   return pass;
@@ -5457,6 +5464,7 @@ function applyFilters(forceRebuild){
 }
 function resetFilters(){
   activeViewExtra = null;
+  if(activeStat){ activeStat = null; markActiveStat(); }
   document.getElementById('fCategory').value = '';
   updateSubcategoryFilterOptions();
   document.getElementById('fSubcategory').value = '';
@@ -5497,7 +5505,42 @@ function syncSoldUi(on){
   if(p) p.classList.toggle('active', !!on);
 }
 
+/* Clicking a number at the top shows only the products it counts */
+const STAT_INFO = {
+  all:       ['statRows',       'Showing all products'],
+  missing:   ['statIncomplete', 'Showing only products missing required info: a field marked * is empty (shown in red)'],
+  dupes:     ['statDupes',      'Showing only products whose SKU or barcode is used twice'],
+  invalid:   ['statInvalid',    'Showing only products with a value in the wrong format'],
+  noimage:   ['statNoImage',    'Showing only products without a photo'],
+  ready:     ['statReady',      'Showing only products ready to publish'],
+  incomplete:[null,             'Showing only incomplete products: a required field (*) is empty or a value is in the wrong format'],
+  review:    [null,             'Showing only products awaiting review: complete, but not approved yet'],
+};
+let activeStat = null;
+function statClick(kind){
+  if(kind !== 'all' && activeStat === kind) kind = 'all';      // tap again = show everything
+  const viewFor = { all:'all', noimage:'noimage', ready:'ready', incomplete:'incomplete' };
+  applyView(viewFor[kind] || 'all');
+  if(kind === 'missing') document.getElementById('onlyIncomplete').checked = true;
+  if(kind === 'dupes') document.getElementById('onlyDupes').checked = true;
+  if(kind === 'invalid') document.getElementById('onlyInvalid').checked = true;
+  if(kind === 'review') activeViewExtra = 'review';
+  if(['missing','dupes','invalid','review'].includes(kind)) setActiveView('none');
+  applyFilters();
+  activeStat = kind === 'all' ? null : kind;
+  markActiveStat();
+  const v = visibleIdxIfFiltered();
+  showToast(STAT_INFO[kind][1] + (v ? ` (${v.length})` : '') + (kind !== 'all' ? '. Tap the number again or "All Products" to see everything.' : ''));
+  const vr = document.getElementById('viewsRow');
+  if(vr && kind !== 'all'){ const y = vr.getBoundingClientRect().top + window.scrollY - 10; if(window.scrollY > y + 200) window.scrollTo({ top: y, behavior: 'smooth' }); }
+}
+function markActiveStat(){
+  document.querySelectorAll('.stat-click').forEach(el => el.classList.remove('on'));
+  const id = activeStat && STAT_INFO[activeStat] && STAT_INFO[activeStat][0];
+  if(id){ const el = document.getElementById(id); if(el && el.parentElement) el.parentElement.classList.add('on'); }
+}
 function applyView(name){
+  if(activeStat){ activeStat = null; markActiveStat(); }
   const wasSold = soldMode;
   resetFiltersQuiet();
   setActiveView(name);
