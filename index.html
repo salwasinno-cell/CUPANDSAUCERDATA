@@ -342,6 +342,10 @@
 
   .focused-content{flex:1;overflow-y:auto;padding:32px 40px;max-width:760px;}
   .focused-field{margin-bottom:20px;}
+  .pna-wrap{display:flex;flex-direction:column;gap:3px;}
+  .pna{display:inline-flex !important;align-items:center;gap:4px;font-size:10.5px !important;text-transform:none !important;letter-spacing:0 !important;color:var(--ink-soft);cursor:pointer;user-select:none;margin:4px 0 0 !important;}
+  .pna input{width:12px;height:12px;margin:0;accent-color:var(--brass-dim);cursor:pointer;}
+  .pna-wrap.na .cell{opacity:.45;}
   .focused-field label{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:0.6px;color:var(--ink-soft);margin-bottom:6px;}
   .focused-field label .req{color:var(--danger);}
   .focused-field .field-note{font-size:11px;color:var(--warn);margin-top:5px;}
@@ -1167,7 +1171,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.15</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.16</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1463,7 +1467,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.15';
+const APP_VERSION = '2026.12.16.16';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -1628,7 +1632,7 @@ flatFields.forEach((f,i)=> IDX[f.name]=i);
 /* How values are SAVED (database, backups): the original order, with fields added later at
    the end. On screen, a field can sit anywhere (Rim shows right after Color) — values are
    converted at the save/load boundary only, so existing products never shift. */
-const FIELDS_ADDED_LATER = ["Rim", "Sub-Subcategory", "Item 2 Name", "Item 2 Width", "Item 2 Length", "Item 2 Height", "Item 2 Depth", "Item 2 Diameter", "Item 2 Capacity", "Item 3 Name", "Item 3 Width", "Item 3 Length", "Item 3 Height", "Item 3 Depth", "Item 3 Diameter", "Item 3 Capacity", "Item 1 Name", "Sold Out"];
+const FIELDS_ADDED_LATER = ["Rim", "Sub-Subcategory", "Item 2 Name", "Item 2 Width", "Item 2 Length", "Item 2 Height", "Item 2 Depth", "Item 2 Diameter", "Item 2 Capacity", "Item 3 Name", "Item 3 Width", "Item 3 Length", "Item 3 Height", "Item 3 Depth", "Item 3 Diameter", "Item 3 Capacity", "Item 1 Name", "Sold Out", "Persons Not Needed"];
 const STORE_FIELDS = flatFields.map(f => f.name).filter(n => !FIELDS_ADDED_LATER.includes(n)).concat(FIELDS_ADDED_LATER);
 const STORE_LEN = STORE_FIELDS.length;
 /* "Sold Out" is not a column: it's a hidden mark kept in one extra slot after all the fields.
@@ -1637,10 +1641,12 @@ const STORE_LEN = STORE_FIELDS.length;
    numbered 1, 2, 3… on their own and are not counted with the products. */
 const SOLD_FIELD = "Sold Out";
 const SOLD_IDX = flatFields.length;          // the hidden slot in each product's values
-const VAL_LEN = flatFields.length + 1;
+const PNA_FIELD = "Persons Not Needed";      // hidden tick: "Suitable For / Persons" doesn't apply to this product
+const PNA_IDX = flatFields.length + 1;
+const VAL_LEN = flatFields.length + 2;
 const SOLD_BASE = 1000000;                   // sold-out products' saved positions start here, after the main list
-const D2S = flatFields.map(f => STORE_FIELDS.indexOf(f.name)).concat([STORE_FIELDS.indexOf(SOLD_FIELD)]);   // screen position → saved position
-const S2D = STORE_FIELDS.map(n => n === SOLD_FIELD ? SOLD_IDX : IDX[n]);                                 // saved position → screen position
+const D2S = flatFields.map(f => STORE_FIELDS.indexOf(f.name)).concat([STORE_FIELDS.indexOf(SOLD_FIELD), STORE_FIELDS.indexOf(PNA_FIELD)]);   // screen position → saved position
+const S2D = STORE_FIELDS.map(n => n === SOLD_FIELD ? SOLD_IDX : n === PNA_FIELD ? PNA_IDX : IDX[n]);                                 // saved position → screen position
 function isSold(r){ const v = r && r.values ? r.values[SOLD_IDX] : ''; return !!(v && String(v).trim()); }
 function toStoreVals(disp){ return S2D.map(d => (disp[d] === undefined || disp[d] === null) ? "" : disp[d]); }
 document.getElementById('fieldCountTop').textContent = flatFields.filter(f => !f.extraItem).length;
@@ -3045,13 +3051,26 @@ function rowCompletionPct(row){
    (and except the optional Item 2 / Item 3 dimensions and fields that don't apply to the category) */
 const COMPLETE_SKIP = new Set(["Assigned To", "Review Status", "Internal Notes", "Collection", "Rim", "Care Instructions", "Brand"]);   // may stay empty
 const DIM_FIELDS = ["Width", "Length", "Height", "Depth", "Diameter", "Capacity"];                       // at least one is enough
+const PERSONS_FIELD = "Suitable For / Persons";
+function personsNotNeeded(row){ const v = row && row.values ? row.values[PNA_IDX] : ''; return !!(v && String(v).trim()); }
+function personsNAHTML(checked){
+  return `<label class="pna" title="Tick if this product doesn't need a number of persons — it can still be Complete"><input type="checkbox" ${checked ? 'checked' : ''}><span>Not needed</span></label>`;
+}
+function setPersonsNA(row, on, after){
+  row.values[PNA_IDX] = on ? '1' : '';
+  stampEdit(row); liveSave(row);
+  logActivity(`${(row.values[IDX["Product Name EN"]] || 'Product').toString().trim()}: Suitable for / persons ${on ? 'marked not needed' : 'needed again'}`);
+  if(after) after();
+  updateStats();
+}
 function rowEmptyColumns(row){
   const cat = row.values[IDX["Main Category"]], out = [];
   const dims = DIM_FIELDS.filter(n => IDX[n] !== undefined && !isNotApplicable(cat, n));
   if(dims.length && !dims.some(n => (row.values[IDX[n]] || '').toString().trim())) out.push('dimensions');
   flatFields.forEach((f, i) => {
     if(COMPLETE_SKIP.has(f.name) || f.extraItem || DIM_FIELDS.includes(f.name) || isNotApplicable(cat, f.name)) return;
-    if(f.name === "Sub-Subcategory" && !subHasThirdLevel(row)) return;   // only needed when its subcategory has 3rd-level options
+    if(f.name === "Sub-Subcategory" && !subHasThirdLevel(row)) return;
+    if(f.name === PERSONS_FIELD && personsNotNeeded(row)) return;          // ticked "Not needed"   // only needed when its subcategory has 3rd-level options
     const v = row.values[i];
     if(!v || !v.toString().trim()) out.push(f.name === "Product Image" ? "photo" : issueName(f.name));
   });
@@ -5323,6 +5342,14 @@ function buildRowTr(row, rIdx, dupeInfo){
         bindInstantAction(tBtn, () => handleTranslateClick(tBtn, row, cIdx, sourceFieldName));
         wrap.appendChild(tBtn);
         cellContent = wrap;
+      } else if(!disabled && f.name === PERSONS_FIELD){
+        const wrap = document.createElement('div'); wrap.className = 'pna-wrap';
+        wrap.appendChild(el);
+        wrap.insertAdjacentHTML('beforeend', personsNAHTML(personsNotNeeded(row)));
+        const cb = wrap.querySelector('.pna input');
+        cb.addEventListener('change', () => setPersonsNA(row, cb.checked, () => { wrap.classList.toggle('na', cb.checked); const i = rows.indexOf(row); if(i > -1) refreshRowIndicators(i, getDupeSets()); }));
+        if(personsNotNeeded(row)) wrap.classList.add('na');
+        cellContent = wrap;
       } else if(!disabled && f.name === "Description EN"){
         const wrap = document.createElement('div'); wrap.className = 'translate-wrap';
         wrap.appendChild(el);
@@ -6573,6 +6600,11 @@ function buildFocusedField(f, row, cIdx){
   if(!disabled && f.type==='number' && (f.unit || f.dynamicUnit)){
     const unitText = f.unit ? f.unit : (needsMlUnit(row) ? "ml" : "");
     if(unitText){ const span = document.createElement('span'); span.className='f-unit'; span.textContent=unitText; wrap.appendChild(span); }
+  }
+  if(!disabled && f.name === PERSONS_FIELD){
+    wrap.insertAdjacentHTML('beforeend', personsNAHTML(personsNotNeeded(row)));
+    const cb = wrap.querySelector('.pna input');
+    cb.addEventListener('change', () => setPersonsNA(row, cb.checked, () => { refreshFocusedHeader(); const i = rows.indexOf(row); if(i > -1) refreshRowIndicators(i, getDupeSets()); }));
   }
   if(!disabled && f.rtl){
     const sourceFieldName = f.name.replace(' AR', ' EN');
