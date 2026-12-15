@@ -979,7 +979,13 @@ body{background:#F6F3EE;}
 .nb-menu-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 14px;font-size:12.5px;color:var(--ink-soft);}
 .nb-menu-row .nb-sort{border:1px solid var(--hairline-strong);color:var(--ink);background:#fff;padding:6px 26px 6px 10px;font-size:12.5px;border-radius:6px;}
 .nb-menu-foot{padding:10px 14px 6px;font-size:11.5px;color:var(--ink-soft);line-height:1.8;border-top:1px solid var(--hairline);margin-top:4px;}
-.nb-menu-foot .user-input{color:var(--ink);border-bottom-color:var(--hairline-strong);width:150px;font-size:13px;}
+.nb-user-wrap{position:relative;flex:none;}
+.nb-userpop{display:none;position:absolute;right:0;top:calc(100% + 8px);z-index:120;width:240px;background:#fff;border:1px solid #E7E0D4;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.18);padding:14px;flex-direction:column;gap:8px;color:var(--ink);}
+.nb-userpop.show{display:flex;}
+.nb-userpop label{font-size:12px;color:#6B6459;}
+.nb-userpop .user-input{width:100%;box-sizing:border-box;height:40px;border:1px solid #DCD4C6;border-radius:8px;padding:0 12px;color:var(--ink);font-size:14px;}
+.nb-userpop .user-input:focus{border-color:#C9A86A;}
+.nb-userpop small{font-size:11.5px;color:#6B6459;}
 .nb-menu button:disabled{opacity:.45;}
 /* number cards */
 .stats{max-width:1700px;padding:24px 32px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;align-items:stretch;}
@@ -1081,7 +1087,8 @@ body.list-mode .focused-content{padding:22px 24px 60px;max-width:none;}
 .nb-actions{gap:8px;}
 .nb-actions .save-status{font-size:11px;}
 .nb-btn{height:40px;padding:0 12px;font-size:13px;}
-.nb-add, .nb-user{display:none;}
+.nb-add{display:none;}
+.nb-user{width:40px;height:40px;}
 .stats{padding:14px 14px 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;overflow:visible;}
 .stats .stat{padding:10px 12px;border-radius:10px;min-width:0;}
 .stats .stat .num{font-size:24px;}
@@ -1160,11 +1167,18 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot">Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name"><br><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.12</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.13</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
-      <button type="button" class="nb-user" id="nbUser" title="Working as" aria-label="Your name">?</button>
+      <div class="nb-user-wrap">
+        <button type="button" class="nb-user" id="nbUser" title="Working as" aria-label="Your name" aria-haspopup="true">?</button>
+        <div class="nb-userpop" id="userPop" role="dialog" aria-label="Your name">
+          <label for="currentUserInput">Working as</label>
+          <input id="currentUserInput" class="user-input" type="text" placeholder="Your name" autocomplete="name">
+          <small>Your edits are saved under this name in History.</small>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -1449,7 +1463,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.12';
+const APP_VERSION = '2026.12.16.13';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -6696,9 +6710,16 @@ function renderFocusedReview(content, row){
    ======================================================================== */
 const userInput = document.getElementById('currentUserInput');
 userInput.value = currentUser;
-function syncUserBadge(){ const b = document.getElementById('nbUser'); if(!b) return; b.textContent = (currentUser || '?').trim().charAt(0).toUpperCase() || '?'; b.title = currentUser ? 'Working as ' + currentUser : 'Set your name in More ▾'; }
+function syncUserBadge(){ const b = document.getElementById('nbUser'); if(!b) return; b.textContent = (currentUser || '?').trim().charAt(0).toUpperCase() || '?'; b.title = currentUser ? 'Working as ' + currentUser : 'Click to set your name'; }
 syncUserBadge();
-document.getElementById('nbUser').addEventListener('click', e => { e.stopPropagation(); const mb = document.querySelector('.nb-actions .more-btn'); if(mb) mb.click(); setTimeout(() => userInput.focus(), 30); });
+document.getElementById('nbUser').addEventListener('click', e => {
+  e.stopPropagation(); closeMoreMenu();
+  const pop = document.getElementById('userPop'), open = !pop.classList.contains('show');
+  pop.classList.toggle('show', open);
+  if(open) setTimeout(() => { userInput.focus(); userInput.select(); }, 30);
+});
+document.addEventListener('click', e => { if(!e.target.closest('.nb-user-wrap')) document.getElementById('userPop').classList.remove('show'); });
+userInput.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === 'Escape'){ userInput.blur(); document.getElementById('userPop').classList.remove('show'); } });
 userInput.addEventListener('change', ()=>{
   currentUser = userInput.value.trim();
   syncUserBadge();
