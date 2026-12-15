@@ -789,6 +789,12 @@
   #tbody td.rowno.rn-ok{background:#D3EBDB !important;}
   #tbody td.rowno.rn-fix{background:#F5D2CB !important;}
   #tbody td.rowno.rn-todo{background:#F5E3C2 !important;}
+  .sold-seqnum{display:none;font-size:12px;color:#3A3630;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .sold-seqnum b{color:#B3412E;font-weight:700;}
+  body.sold-mode .sold-seqnum{display:inline-block;}
+  body.sold-mode .rowno .pos-input, body.sold-mode .rowno .pos-num, body.sold-mode .plist .c-no .pos-num, body.sold-mode .mcard .pos-input.mpos{display:none !important;}
+  body.sold-mode.rows-compact .rowno, body.sold-mode.rows-compact .rowno-head{width:112px;min-width:112px;max-width:112px;}
+  .mcard .sold-seqnum.mseq{margin-top:8px;font-size:12.5px;}
   .row-menu{min-width:240px;}
   .row-menu button{display:flex;align-items:center;gap:6px;}
   .row-menu button svg{flex-shrink:0;}
@@ -1144,7 +1150,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot">Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name"><br><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.7</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot">Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name"><br><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.8</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1432,7 +1438,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.7';
+const APP_VERSION = '2026.12.16.8';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -3799,6 +3805,9 @@ function dispNo(i){
   return i + 1;   // Sold Out products keep their number (they're counted like the others)
 }
 function soldCount(){ return numInfo().sold; }
+/* In the Sold Out view each sold-out product also gets its own count: "1. (50)" */
+function soldSeq(i){ return numInfo().pre[i] + 1; }
+function soldNumHTML(i){ return `<span class="sold-seqnum"><b>${soldSeq(i)}.</b> (${dispNo(i)})</span>`; }
 function mainPlacedCount(){ return numInfo().mainPlaced; }
 /* Mark products as Sold Out (on = true) or put them back on sale (on = false). */
 function setSoldOut(ids, on){
@@ -4979,7 +4988,7 @@ function buildLiteTr(row, rIdx){
   const tr = document.createElement('tr');
   tr.className = 'v-lite' + (isSold(row) ? ' sold-row' : ''); tr.dataset.rowIndex = rIdx;
   tr.style.height = vRowH + 'px';
-  let html = `<td class="rowno ${rowNoClass(row, dupesNow())}"><span class="rowtop"><span class="pos-num">${dispNo(rIdx)}</span></span></td>`;
+  let html = `<td class="rowno ${rowNoClass(row, dupesNow())}"><span class="rowtop"><span class="pos-num">${dispNo(rIdx)}</span>${isSold(row) ? soldNumHTML(rIdx) : ''}</span></td>`;
   flatFields.forEach((f, i) => {
     const v = row.values[i];
     if(f.type === 'image') html += `<td class="td-img"><div class="lite-img">${v ? imgTag(v) : ''}</div></td>`;
@@ -5035,6 +5044,7 @@ function lockColumns(){
   table.classList.add('cols-locked');
   colsLocked = true;
   updateStickyOffsets();
+  fitRowNoCol();
 }
 /* The second header row sticks exactly under the first (no gap where rows could peek through). */
 let stickyGroupH = 0;
@@ -5085,7 +5095,7 @@ function buildRowTr(row, rIdx, dupeInfo){
     rowNoTd.innerHTML = `
       <span class="rowtop">
         <input type="checkbox" class="row-select" ${selectedRowIds.has(row.id)?'checked':''} onchange="toggleRowSelect(${row.id}, this.checked)">
-        <span class="status-dot ${statusClass(status)}" title="${statusLabel(status)}${issue ? ': ' + escHtml(issue) : ''}"></span>${isPlaced(row) ? posInputHTML(rIdx) : `<span class="pos-num">${dispNo(rIdx)}</span>`}
+        <span class="status-dot ${statusClass(status)}" title="${statusLabel(status)}${issue ? ': ' + escHtml(issue) : ''}"></span>${isPlaced(row) ? posInputHTML(rIdx) : `<span class="pos-num">${dispNo(rIdx)}</span>`}${sold ? soldNumHTML(rIdx) : ''}
         ${isPlaced(row) ? `<span class="drag-handle" title="Drag to reorder">⠿</span>` : ``}
         <button type="button" class="row-more" title="Row actions" onclick="openRowMenu(event, ${rIdx})">⋯</button>
       </span>
@@ -5356,6 +5366,7 @@ function buildCard(row, status, pct, rowStarted, sel, placed, sold, issue){
         ${placed ? `<input class="pos-input mpos" type="text" inputmode="numeric" value="" aria-label="Position"
           title="Position — type a new number and press Enter to move this product"
           onfocus="this.select()" onkeydown="posKey(event, this, ri(${id}))" onchange="setPosition(ri(${id}), this.value, this)">` : ``}
+        ${sold ? `<span class="sold-seqnum mseq"></span>` : ``}
       </div>
       <div class="mcard-thumb">${imgUrl ? imgTag(imgUrl) : `<span class="mcard-noimg">No photo</span>`}</div>
       <div class="mcard-body">
@@ -5422,6 +5433,7 @@ function renderBody(){
     const pi = card.querySelector('.pos-input');
     if(pi && document.activeElement !== pi) pi.value = dispNo(rIdx);
     const sn = card.querySelector('.sold-num'); if(sn) sn.textContent = dispNo(rIdx);
+    const sq = card.querySelector('.mseq'); if(sq) sq.innerHTML = `<b>${soldSeq(rIdx)}.</b> (${dispNo(rIdx)})`;
     const up = card.querySelector('button[title="Move up"]'), dn = card.querySelector('button[title="Move down"]');
     if(up) up.disabled = rIdx === 0;
     if(dn) dn.disabled = !(rIdx + 1 < rows.length && isPlaced(rows[rIdx + 1]));
@@ -5764,8 +5776,19 @@ function setSoldMode(on){
 /* Sold Out only: the "Sold Out" button, the "Sold out only" filter, or typing "sold out" in the search */
 function isSoldQuery(){ const el = document.getElementById('searchBox'); return !!el && /^\s*sold[\s\-_]*(out)?\s*$/i.test(el.value || ''); }
 function soldOnlyNow(){ const f = document.getElementById('fSold'); return soldMode || !!(f && f.checked) || isSoldQuery(); }
+function fitRowNoCol(){
+  // the # column is a little wider in the Sold Out view, to fit "1. (50)"
+  const col = document.querySelector('#tableScroll colgroup col');
+  if(!col || !document.body.classList.contains('rows-compact')) return;
+  const want = document.body.classList.contains('sold-mode') ? 112 : 92, cur = parseInt(col.style.width, 10);
+  if(!cur || cur === want) return;
+  col.style.width = want + 'px';
+  const t = col.closest('table'); if(t && t.style.width) t.style.width = (parseInt(t.style.width, 10) + want - cur) + 'px';
+  updateStickyOffsets();
+}
 function syncSoldUi(on){
   document.body.classList.toggle('sold-mode', !!on);
+  fitRowNoCol();
   const p = document.querySelector('.view-pill.sold-pill');
   if(p) p.classList.toggle('active', !!on);
 }
@@ -6287,7 +6310,7 @@ function listRowHTML(row, i, dupeInfo){
   const cls = [isSold(row) ? 'sold' : '', selectedRowIds.has(row.id) ? 'sel' : '', focusedRowId === row.id && focusedIsOpen() ? 'cur' : ''].join(' ');
   return `<tr data-i="${i}" data-id="${row.id}" class="${cls}">`
     + `<td class="c-chk"><input type="checkbox" aria-label="Select" ${selectedRowIds.has(row.id) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="toggleRowSelect(${row.id}, this.checked)"></td>`
-    + `<td class="c-no">${dispNo(i)}</td>`
+    + `<td class="c-no"><span class="pos-num">${dispNo(i)}</span>${isSold(row) ? soldNumHTML(i) : ''}</td>`
     + `<td class="c-prod"><div class="lp"><div class="lph">${img ? imgTag(img) : '<span>No photo</span>'}</div><div class="ltx">`
     + `<strong class="${name ? '' : 'untitled'}">${name ? escHtml(name) : (started ? 'Untitled product' : 'Empty row — click to fill in')}</strong>`
     + `${sku ? `<span class="lsku">${escHtml(sku)}</span>` : ''}${note ? `<span class="lnote" title="${escHtml(note)}">${escHtml(note)}</span>` : ''}</div></div></td>`
