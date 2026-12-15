@@ -790,7 +790,7 @@
   #tbody td.rowno.rn-fix{background:#F5D2CB !important;}
   #tbody td.rowno.rn-todo{background:#F5E3C2 !important;}
   /* Sold Out view: the first column splits in two — [sold count · tick box · ⋯] | [real number] */
-  .sold-seqcol, .sold-seqnum, .sold-numhead, .plist .c-sold{display:none;}
+  .sold-seqcol, .sold-seqnum, .sold-seqhead, .sold-numhead, .plist .c-sold{display:none;}
   body.sold-mode #tbody td.rowno::before{content:"";position:absolute;left:0;top:0;bottom:0;width:76px;background:#FBEFEC;border-right:1px solid var(--hairline-strong);}
   body.sold-mode .rowno, body.sold-mode th.rowno-head{box-sizing:border-box;width:120px !important;min-width:120px !important;max-width:120px !important;padding:6px 4px !important;}
   body.sold-mode .rowno .rowtop{position:relative;z-index:1;justify-content:flex-start;gap:5px;margin:0;}
@@ -1160,7 +1160,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot">Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name"><br><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.10</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot">Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name"><br><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.11</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1449,7 +1449,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.10';
+const APP_VERSION = '2026.12.16.11';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
