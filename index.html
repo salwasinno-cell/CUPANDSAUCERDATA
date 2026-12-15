@@ -963,7 +963,7 @@ applyPhoneLayout(computePhoneLayout());
       <div class="brandmark">Cup <span class="amp">&amp;</span> Saucer</div>
       <div class="eyebrow">Product Catalog · Data Entry</div>
       <h1>Master Product Data Entry</h1>
-      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.12.15.8</span></div>
+      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.12.15.9</span></div>
       <div class="user-line">
         Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name">
         <span class="save-status" id="saveStatus">Connecting…</span>
@@ -1022,7 +1022,7 @@ applyPhoneLayout(computePhoneLayout());
   <div class="stat stat-click stat-merged" hidden role="button" tabindex="0" title="Products with a wrong value, e.g. a price or size of 0. Click to show only them." onclick="statClick('invalid')" onkeydown="if(event.key==='Enter')statClick('invalid')"><div class="num amber" id="statInvalid">0</div><div class="lbl">Invalid Values</div></div>
   <div class="stat stat-click" role="button" tabindex="0" title="Products with no photo yet. Click to show only them." onclick="statClick('noimage')" onkeydown="if(event.key==='Enter')statClick('noimage')"><div class="num amber" id="statNoImage">0</div><div class="lbl">Missing Images</div></div>
   <div class="stat stat-click" hidden role="button" tabindex="0" title="Products approved or published. Click to show only them." onclick="statClick('ready')" onkeydown="if(event.key==='Enter')statClick('ready')"><div class="num" id="statReady">0</div><div class="lbl">Ready to Publish</div></div>
-  <div class="stat stat-click" role="button" tabindex="0" title="Complete = every column filled except Assigned To, Review Status and Internal Notes. Click to show only them." onclick="statClick('complete')" onkeydown="if(event.key==='Enter')statClick('complete')"><div class="num" id="statAvgCompletion">0</div><div class="lbl">Complete</div></div>
+  <div class="stat stat-click" role="button" tabindex="0" title="Complete = every column filled except Assigned To, Review Status, Internal Notes, Collection and Rim, with at least one dimension. Click to show only them." onclick="statClick('complete')" onkeydown="if(event.key==='Enter')statClick('complete')"><div class="num" id="statAvgCompletion">0</div><div class="lbl">Complete</div></div>
 
 </div>
 <div class="search-bar">
@@ -1266,7 +1266,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.15.8';
+const APP_VERSION = '2026.12.15.9';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -2834,11 +2834,14 @@ function rowCompletionPct(row){
 }
 /* "Complete" = every column filled except Assigned To, Review Status and Internal Notes
    (and except the optional Item 2 / Item 3 dimensions and fields that don't apply to the category) */
-const COMPLETE_SKIP = new Set(["Assigned To", "Review Status", "Internal Notes"]);
+const COMPLETE_SKIP = new Set(["Assigned To", "Review Status", "Internal Notes", "Collection", "Rim"]);   // may stay empty
+const DIM_FIELDS = ["Width", "Length", "Height", "Depth", "Diameter", "Capacity"];                       // at least one is enough
 function rowEmptyColumns(row){
   const cat = row.values[IDX["Main Category"]], out = [];
+  const dims = DIM_FIELDS.filter(n => IDX[n] !== undefined && !isNotApplicable(cat, n));
+  if(dims.length && !dims.some(n => (row.values[IDX[n]] || '').toString().trim())) out.push('dimensions');
   flatFields.forEach((f, i) => {
-    if(COMPLETE_SKIP.has(f.name) || f.extraItem || isNotApplicable(cat, f.name)) return;
+    if(COMPLETE_SKIP.has(f.name) || f.extraItem || DIM_FIELDS.includes(f.name) || isNotApplicable(cat, f.name)) return;
     const v = row.values[i];
     if(!v || !v.toString().trim()) out.push(f.name === "Product Image" ? "photo" : issueName(f.name));
   });
@@ -5587,7 +5590,7 @@ const STAT_INFO = {
   incomplete:[null,             'Showing only incomplete products: a required field (*) is empty or a value is in the wrong format'],
   review:    [null,             'Showing only products awaiting review: complete, but not approved yet'],
   issues:    ['statFilled',     'Showing only products that need fixing (what is missing is written on each one)'],
-  complete:  ['statAvgCompletion', 'Showing only complete products (every column filled except Assigned To, Review Status and Internal Notes)'],
+  complete:  ['statAvgCompletion', 'Showing only complete products'],
 };
 let activeStat = null;
 function statClick(kind){
