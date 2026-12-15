@@ -1167,7 +1167,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.13</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.14</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1463,7 +1463,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.13';
+const APP_VERSION = '2026.12.16.14';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -1519,7 +1519,7 @@ if(SUPABASE_NOT_CONFIGURED){
 /* ========================================================================
    SCHEMA
    ======================================================================== */
-const CATALOG_VERSION = 8; // bump when the default catalog below changes, so saved configs pick it up once
+const CATALOG_VERSION = 9; // bump when the default catalog below changes, so saved configs pick it up once
 const CATEGORY_SUBCATS = {
   "Tableware": ["Dinner Sets","Plates","Bowls","Flatware","Serveware","Dessert","Platters","Salad & Pasta","Condiments & Dips","Cutlery","Napkins","Napkin Rings"],
   "Drinkware": ["Coffee","Tea","Cups","Mugs","Containers","Pots","Carafes"],
@@ -2124,7 +2124,7 @@ function applyConfig(data){
     // v7: options removed with the × (some by accident) are allowed back if a product still uses them
     Object.keys(customOptions).filter(k => k.startsWith('__removed__')).forEach(k => { customOptions[k] = []; });
   }
-  if(savedVersion < 8) renameSubcatInLists();   // v8: "Diffusers & Candles" is now "Diffusers & Censers"
+  if(savedVersion < 9) renameSubcatInLists(savedVersion);   // v8: "Diffusers & Censers", v9: "Decanters & Pitchers"
   seedColorList();
   if(!HAS_SORT_COLUMN && Array.isArray(data.productOrder) && !orderSavePending){
     const changed = data.productOrder.join(',') !== productOrder.join(',');
@@ -4394,21 +4394,27 @@ function confirmRecovery(){
 /* Self-healing lists: every value used on a product is in its dropdown (unless someone removed it
    on purpose with the ×). So if a shared list is ever overwritten — an old tab, a lost save — it
    rebuilds itself from the products the next time anyone opens the tool. */
-/* ---- Subcategory renamed: "Diffusers & Candles" → "Diffusers & Censers" (lists and every product) ---- */
-const SUBCAT_OLD_RE = /^diffusers?\s*(&|and)\s*candles?$/i, SUBCAT_NEW = "Diffusers & Censers";
-function renameSubcatInLists(){
+/* ---- Subcategory renames (in the lists and on every product). [old name pattern, new name, catalog version] ---- */
+const SUBCAT_RENAMES = [
+  [/^diffusers?\s*(&|and)\s*candles?$/i, "Diffusers & Censers", 8],
+  [/^jugs?\s*(&|and)\s*carafes?$/i, "Decanters & Pitchers", 9],
+];
+function renamedSub(v, list){ const t = String(v).trim(); const hit = (list || SUBCAT_RENAMES).find(([re]) => re.test(t)); return hit ? hit[1] : v; }
+function renameSubcatInLists(fromVersion){
   try{
-    const fixList = list => {
-      if(!Array.isArray(list)) return list;
+    const list = SUBCAT_RENAMES.filter(x => x[2] > (fromVersion || 0));
+    if(!list.length) return;
+    const fixList = arr => {
+      if(!Array.isArray(arr)) return arr;
       const out = [];
-      list.forEach(v => { const nv = SUBCAT_OLD_RE.test(String(v).trim()) ? SUBCAT_NEW : v; if(!out.some(x => String(x).toLowerCase() === String(nv).toLowerCase())) out.push(nv); });
-      list.length = 0; out.forEach(v => list.push(v)); return list;
+      arr.forEach(v => { const nv = renamedSub(v, list); if(!out.some(x => String(x).toLowerCase() === String(nv).toLowerCase())) out.push(nv); });
+      arr.length = 0; out.forEach(v => arr.push(v)); return arr;
     };
     Object.keys(CATEGORY_SUBCATS).forEach(c => fixList(CATEGORY_SUBCATS[c]));
     Object.keys(customOptions).filter(k => !k.startsWith('__removed__')).forEach(k => fixList(customOptions[k]));
     Object.keys(SUBSUBCATS).forEach(k => {            // its third-level list moves with it
-      if(!SUBCAT_OLD_RE.test(String(k).trim())) return;
-      const nk = Object.keys(SUBSUBCATS).find(x => x.toLowerCase() === SUBCAT_NEW.toLowerCase()) || SUBCAT_NEW;
+      const nkName = renamedSub(k, list); if(nkName === k) return;
+      const nk = Object.keys(SUBSUBCATS).find(x => x.toLowerCase() === String(nkName).toLowerCase()) || nkName;
       SUBSUBCATS[nk] = SUBSUBCATS[nk] || [];
       (SUBSUBCATS[k] || []).forEach(v => { if(!SUBSUBCATS[nk].some(x => String(x).toLowerCase() === String(v).toLowerCase())) SUBSUBCATS[nk].push(v); });
       delete SUBSUBCATS[k];
@@ -4421,12 +4427,12 @@ function renameSubcatInProducts(){
     const snap = cloneRows(); let n = 0;
     rows.forEach(r => {
       const parts = splitMulti(r.values[si]);
-      if(!parts.some(p => SUBCAT_OLD_RE.test(p))) return;
+      if(!parts.some(p => renamedSub(p) !== p)) return;
       const out = [];
-      parts.forEach(p => { const nv = SUBCAT_OLD_RE.test(p) ? SUBCAT_NEW : p; if(!out.some(x => x.toLowerCase() === nv.toLowerCase())) out.push(nv); });
+      parts.forEach(p => { const nv = renamedSub(p); if(!out.some(x => x.toLowerCase() === nv.toLowerCase())) out.push(nv); });
       r.values[si] = joinMulti(out); stampEdit(r); n++;
     });
-    if(n){ syncRowsDiff(snap, rows); logActivity && logActivity(`Subcategory renamed to "${SUBCAT_NEW}" on ${n} product(s)`); }
+    if(n){ syncRowsDiff(snap, rows); logActivity && logActivity(`Subcategory names updated on ${n} product(s)`); }
   }catch(e){ console.error('renameSubcatInProducts', e); }
 }
 function healOptionLists(){
