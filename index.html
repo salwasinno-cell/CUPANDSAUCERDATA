@@ -342,10 +342,16 @@
 
   .focused-content{flex:1;overflow-y:auto;padding:32px 40px;max-width:760px;}
   .focused-field{margin-bottom:20px;}
-  .pna-wrap{display:flex;flex-direction:column;gap:3px;}
-  .pna{display:inline-flex !important;align-items:center;gap:4px;font-size:10.5px !important;text-transform:none !important;letter-spacing:0 !important;color:var(--ink-soft);cursor:pointer;user-select:none;margin:4px 0 0 !important;}
-  .pna input{width:12px;height:12px;margin:0;accent-color:var(--brass-dim);cursor:pointer;}
-  .pna-wrap.na .cell{opacity:.45;}
+  /* "N/A" chip inside the Suitable For / Persons box */
+  .pna-wrap{position:relative;}
+  .pna-wrap .cell{padding-right:50px !important;box-sizing:border-box;width:100%;}
+  .pna-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:22px;min-height:0;padding:0 8px;border-radius:11px;border:1px solid var(--hairline-strong);background:var(--white);color:var(--ink-soft);font-size:10.5px;font-weight:600;letter-spacing:.04em;line-height:1;cursor:pointer;}
+  .pna-btn:hover{border-color:var(--brass);color:var(--ink);}
+  .pna-btn.on{background:#1C1B19;border-color:#1C1B19;color:#F4EFE6;}
+  .pna-btn.inline{position:static;transform:none;height:30px;padding:0 12px;border-radius:15px;margin-left:10px;vertical-align:middle;font-size:11.5px;}
+  .pna-wrap.na .cell{color:var(--ink-soft);background:#F3F0EA !important;}
+  .pna-wrap input::-webkit-inner-spin-button, .pna-wrap input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
+  .pna-wrap input[type=number]{-moz-appearance:textfield;appearance:textfield;}
   .focused-field label{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:0.6px;color:var(--ink-soft);margin-bottom:6px;}
   .focused-field label .req{color:var(--danger);}
   .focused-field .field-note{font-size:11px;color:var(--warn);margin-top:5px;}
@@ -1017,6 +1023,7 @@ body{background:#F6F3EE;}
 .views-row .sel-all-btn, .views-row .btn-export{height:38px;border-radius:8px !important;border:1px solid #DCD4C6 !important;background:#fff !important;color:#3A3630 !important;font-size:13px;padding:0 14px;}
 .sold-note{margin:0 32px 14px;border-radius:8px;}
 .filters-panel{border-radius:12px;}
+#tableScroll, #scrollMirror{overscroll-behavior-x:contain;}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;}
 /* simple product list */
 .list-wrap{display:none;max-width:1700px;margin:0 auto 100px;padding:0 32px;}
@@ -1171,7 +1178,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.16</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.17</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1467,7 +1474,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.16';
+const APP_VERSION = '2026.12.16.17';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -3053,8 +3060,16 @@ const COMPLETE_SKIP = new Set(["Assigned To", "Review Status", "Internal Notes",
 const DIM_FIELDS = ["Width", "Length", "Height", "Depth", "Diameter", "Capacity"];                       // at least one is enough
 const PERSONS_FIELD = "Suitable For / Persons";
 function personsNotNeeded(row){ const v = row && row.values ? row.values[PNA_IDX] : ''; return !!(v && String(v).trim()); }
-function personsNAHTML(checked){
-  return `<label class="pna" title="Tick if this product doesn't need a number of persons — it can still be Complete"><input type="checkbox" ${checked ? 'checked' : ''}><span>Not needed</span></label>`;
+function personsNAHTML(on, inline){
+  return `<button type="button" class="pna-btn${inline ? ' inline' : ''}${on ? ' on' : ''}" aria-pressed="${on}" title="${on ? 'Marked not needed for this product — click to need it again' : 'Not needed for this product (it can still be Complete)'}">N/A</button>`;
+}
+function wirePersonsNA(holder, row, after){
+  const b = holder.querySelector('.pna-btn'), input = holder.querySelector('input, textarea');
+  const paint = on => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); holder.classList.toggle('na', on); if(input) input.placeholder = on ? 'Not needed' : '—';
+    b.title = on ? 'Marked not needed for this product — click to need it again' : 'Not needed for this product (it can still be Complete)'; };
+  paint(personsNotNeeded(row));
+  b.addEventListener('mousedown', e => e.preventDefault());
+  b.addEventListener('click', e => { e.stopPropagation(); const on = !personsNotNeeded(row); setPersonsNA(row, on, after); paint(on); });
 }
 function setPersonsNA(row, on, after){
   row.values[PNA_IDX] = on ? '1' : '';
@@ -5346,9 +5361,7 @@ function buildRowTr(row, rIdx, dupeInfo){
         const wrap = document.createElement('div'); wrap.className = 'pna-wrap';
         wrap.appendChild(el);
         wrap.insertAdjacentHTML('beforeend', personsNAHTML(personsNotNeeded(row)));
-        const cb = wrap.querySelector('.pna input');
-        cb.addEventListener('change', () => setPersonsNA(row, cb.checked, () => { wrap.classList.toggle('na', cb.checked); const i = rows.indexOf(row); if(i > -1) refreshRowIndicators(i, getDupeSets()); }));
-        if(personsNotNeeded(row)) wrap.classList.add('na');
+        wirePersonsNA(wrap, row, () => { const i = rows.indexOf(row); if(i > -1) refreshRowIndicators(i, getDupeSets()); });
         cellContent = wrap;
       } else if(!disabled && f.name === "Description EN"){
         const wrap = document.createElement('div'); wrap.className = 'translate-wrap';
@@ -5955,8 +5968,17 @@ function syncMirrorWidth(){
   const table = tableScroll.querySelector('table');
   if(table) scrollMirrorInner.style.width = table.scrollWidth + 'px';
 }
-scrollMirror.addEventListener('scroll', () => { if(syncingScroll) return; syncingScroll=true; tableScroll.scrollLeft = scrollMirror.scrollLeft; syncingScroll=false; });
-tableScroll.addEventListener('scroll', () => { if(syncingScroll) return; syncingScroll=true; scrollMirror.scrollLeft = tableScroll.scrollLeft; syncingScroll=false; });
+/* Keep the top scrollbar and the table in step. Only the one the person is moving leads;
+   the other just follows (no back-and-forth, which made sideways scrolling jump). */
+let mirrorLead = null, mirrorLeadAt = 0;
+function mirrorFollow(src, dst){
+  const now = performance.now();
+  if(mirrorLead && mirrorLead !== src && now - mirrorLeadAt < 150) return;   // this is the follower's own echo
+  mirrorLead = src; mirrorLeadAt = now;
+  if(Math.abs(dst.scrollLeft - src.scrollLeft) >= 1) dst.scrollLeft = src.scrollLeft;
+}
+scrollMirror.addEventListener('scroll', () => mirrorFollow(scrollMirror, tableScroll), { passive:true });
+tableScroll.addEventListener('scroll', () => mirrorFollow(tableScroll, scrollMirror), { passive:true });
 window.addEventListener('resize', syncMirrorWidth);
 
 /* ========================================================================
@@ -6602,9 +6624,8 @@ function buildFocusedField(f, row, cIdx){
     if(unitText){ const span = document.createElement('span'); span.className='f-unit'; span.textContent=unitText; wrap.appendChild(span); }
   }
   if(!disabled && f.name === PERSONS_FIELD){
-    wrap.insertAdjacentHTML('beforeend', personsNAHTML(personsNotNeeded(row)));
-    const cb = wrap.querySelector('.pna input');
-    cb.addEventListener('change', () => setPersonsNA(row, cb.checked, () => { refreshFocusedHeader(); const i = rows.indexOf(row); if(i > -1) refreshRowIndicators(i, getDupeSets()); }));
+    wrap.insertAdjacentHTML('beforeend', personsNAHTML(personsNotNeeded(row), true));
+    wirePersonsNA(wrap, row, () => { refreshFocusedHeader(); const i = rows.indexOf(row); if(i > -1) refreshRowIndicators(i, getDupeSets()); });
   }
   if(!disabled && f.rtl){
     const sourceFieldName = f.name.replace(' AR', ' EN');
