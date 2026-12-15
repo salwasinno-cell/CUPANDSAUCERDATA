@@ -977,6 +977,9 @@ body{background:#F6F3EE;}
 .views-row .view-pill{height:38px;padding:0 16px;border-radius:19px;border:1px solid #DCD4C6;background:#fff;color:#3A3630;font-size:13px;}
 .views-row .view-pill.active{background:#1C1B19;border-color:#1C1B19;color:#F4EFE6;}
 .views-row .vr-spacer{flex:1;}
+.view-toggle{display:inline-flex;border:1px solid #DCD4C6;border-radius:8px;background:#fff;padding:3px;gap:2px;}
+.vt-btn{height:30px;padding:0 12px;border:0;border-radius:6px;background:transparent;color:#3A3630;font-size:12.5px;}
+.vt-btn.on{background:#1C1B19;color:#F4EFE6;}
 .views-row .sel-all-btn, .views-row .btn-export{height:38px;border-radius:8px !important;border:1px solid #DCD4C6 !important;background:#fff !important;color:#3A3630 !important;font-size:13px;padding:0 14px;}
 .sold-note{margin:0 32px 14px;border-radius:8px;}
 .filters-panel{border-radius:12px;}
@@ -1060,7 +1063,7 @@ body.list-mode .focused-content{padding:22px 24px 60px;max-width:none;}
 .stats .stat .num{font-size:24px;}
 .stats .stat .lbl{font-size:11px;white-space:normal;}
 .views-row{padding:0 14px 10px;margin:0;}
-.views-row .vr-spacer{display:none;}
+.views-row .vr-spacer, .view-toggle{display:none;}
 .views-row .view-pill, .views-row .sel-all-btn, .views-row .btn-export{flex:none;height:36px;}
 .sold-note{margin:0 14px 10px;}
 </style>
@@ -1133,7 +1136,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot">Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name"><br><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.3</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot">Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name"><br><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.4</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1163,6 +1166,10 @@ applyPhoneLayout(computePhoneLayout());
   <button class="view-pill sold-pill" data-view="sold" onclick="applyView('sold')" title="Show only the products marked Sold Out">Sold out <span class="sold-count" id="soldCount">0</span></button>
   <button class="view-pill" type="button" onclick="toggleFiltersPanel()">Category &amp; filters ▾</button>
   <span class="vr-spacer"></span>
+  <div class="view-toggle" role="group" aria-label="How to show the products">
+    <button type="button" class="vt-btn on" data-v="sheet" aria-pressed="true" onclick="setListMode(false)" title="Every column — scroll right to fill each field">Spreadsheet</button>
+    <button type="button" class="vt-btn" data-v="list" aria-pressed="false" onclick="setListMode(true)" title="One short row per product — click it to edit in a side panel">List</button>
+  </div>
   <button class="btn-ghost sel-all-btn" id="selAllBtn" type="button" onclick="selectAllShown(!allShownSelected())" title="Tick every product shown (search and filters apply)">☐ Select all</button>
   <div class="more-wrap export-wrap">
     <button class="btn-ghost btn-export" type="button" onclick="toggleExportMenu(event)" title="Download all products (or only the ticked ones)">Export ▾</button>
@@ -1417,7 +1424,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.3';
+const APP_VERSION = '2026.12.16.4';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -6226,16 +6233,17 @@ function selectFocusedStep(key){ focusedStep = key; renderFocusedMode(); }
    name & SKU, category, price, status. Clicking a row opens the product's form
    in the side panel. The full spreadsheet is still there (More ▾).
    ===================================================================== */
-let listMode = (()=>{ try{ return localStorage.getItem('cs_pde_view') !== 'sheet'; }catch(e){ return true; } })();
+let listMode = (()=>{ try{ return localStorage.getItem('cs_pde_view2') === 'list'; }catch(e){ return false; } })();   // spreadsheet by default
 function listViewOn(){ return listMode && !isPhoneView(); }
 function syncListModeClass(){
   document.body.classList.toggle('list-mode', listViewOn());
   const b = document.getElementById('viewToggleBtn');
   if(b) b.textContent = listMode ? 'Spreadsheet view (all columns)' : 'Simple list view';
+  document.querySelectorAll('.vt-btn').forEach(x => { const on = (x.dataset.v === 'list') === listMode; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
 }
 function setListMode(on){
   listMode = !!on;
-  try{ localStorage.setItem('cs_pde_view', listMode ? 'list' : 'sheet'); }catch(e){}
+  try{ localStorage.setItem('cs_pde_view2', listMode ? 'list' : 'sheet'); }catch(e){}
   if(!listMode) document.body.classList.remove('panel-open');
   else if(focusedIsOpen()) document.body.classList.add('panel-open');
   syncListModeClass();
