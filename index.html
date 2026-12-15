@@ -131,6 +131,8 @@
   .mcard-meta .note-mark{font-size:11px;padding:2px 6px;}
   .row-note{margin:4px 2px 0;padding:2px 6px;font-size:11px;line-height:1.3;background:#FFF3C4;border:1px solid #E8C860;border-radius:3px;color:#5C4A12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .row-note:empty{display:none;}
+  .sold-badge{display:inline-block;margin:5px 2px 0;padding:1px 7px;border-radius:3px;background:#D9534F;color:#fff;font-size:10px;font-weight:700;letter-spacing:.06em;}
+  .mcard-meta .sold-badge{margin:0;}
   .rowno .status-dot.status-published{background:var(--ok);}
 
   input.cell, select.cell, textarea.cell{width:100%;min-width:130px;border:none;border-left:2px solid transparent;background:transparent;font-family:inherit;font-size:12.8px;color:var(--ink);padding:9px 14px;outline:none;appearance:none;-webkit-appearance:none;}
@@ -961,7 +963,7 @@ applyPhoneLayout(computePhoneLayout());
       <div class="brandmark">Cup <span class="amp">&amp;</span> Saucer</div>
       <div class="eyebrow">Product Catalog · Data Entry</div>
       <h1>Master Product Data Entry</h1>
-      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.12.15.5</span></div>
+      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.12.15.6</span></div>
       <div class="user-line">
         Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name">
         <span class="save-status" id="saveStatus">Connecting…</span>
@@ -1012,7 +1014,7 @@ applyPhoneLayout(computePhoneLayout());
 </div>
 
 <div class="stats">
-  <div class="stat stat-click" role="button" tabindex="0" title="All the products (Sold Out ones not counted). Click to show them all." onclick="statClick('all')" onkeydown="if(event.key==='Enter')statClick('all')"><div class="num" id="statRows">0</div><div class="lbl">Products</div></div>
+  <div class="stat stat-click" role="button" tabindex="0" title="All the products, Sold Out ones included. Click to show them all." onclick="statClick('all')" onkeydown="if(event.key==='Enter')statClick('all')"><div class="num" id="statRows">0</div><div class="lbl">Products</div></div>
   <div class="stat"><div class="num" id="statFields">0</div><div class="lbl">Fields Tracked</div></div>
   <div class="stat stat-click" role="button" tabindex="0" title="Products with something to fix: a required field empty, a wrong value, or a SKU/barcode used twice. Click to show only them." onclick="statClick('issues')" onkeydown="if(event.key==='Enter')statClick('issues')"><div class="num warn" id="statFilled">0</div><div class="lbl">Need Fixing</div></div>
   <div class="stat stat-click stat-merged" hidden role="button" tabindex="0" title="Products with at least one required field (marked *) still empty. Click to show only them." onclick="statClick('missing')" onkeydown="if(event.key==='Enter')statClick('missing')"><div class="num warn" id="statIncomplete">0</div><div class="lbl">Missing Required</div></div>
@@ -1038,9 +1040,9 @@ applyPhoneLayout(computePhoneLayout());
   <button class="view-pill" data-view="noarabic" onclick="applyView('noarabic')">Missing Arabic</button>
   <button class="view-pill" data-view="lowstock" onclick="applyView('lowstock')">Low Stock</button>
   <button class="view-pill" data-view="recent" onclick="applyView('recent')">Recently Added</button>
-  <button class="view-pill sold-pill" data-view="sold" onclick="applyView('sold')" title="Products marked Sold Out — kept apart and not counted with the products">Sold Out <span class="sold-count" id="soldCount">0</span></button>
+  <button class="view-pill sold-pill" data-view="sold" onclick="applyView('sold')" title="Show only the products marked Sold Out">Sold Out <span class="sold-count" id="soldCount">0</span></button>
 </div>
-<div class="sold-note" id="soldNote">Showing only the Sold Out products, numbered 1, 2, 3… on their own. In the main sheet they stay in their place with the row highlighted, and they aren't counted. Tick some and press "↩ Back on sale" to unmark them.</div>
+<div class="sold-note" id="soldNote">Showing only the Sold Out products (with their own numbers from the sheet). In the main sheet they stay in their place with the row in red. Tick some and press "↩ Back on sale" to unmark them.</div>
 
 <div class="filters-panel" id="filtersPanel">
   <div class="filter-field">
@@ -1267,7 +1269,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.15.5';
+const APP_VERSION = '2026.12.15.6';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -2321,11 +2323,11 @@ function openRowMenu(e, rIdx){
     item('<span class="mi">👁</span>Quick preview', `openPreview(${rIdx})`) +
     item('<span class="mi">⤢</span>Open in Focused Mode', `openFocusedMode(${rIdx})`) +
     item(`<span class="mi">${ROW_ABOVE_ICON}</span>Copy everything from row above (no photo)`, `copyFromRowAbove(${rIdx})`, '', rowAboveIdx(rIdx) < 0) +
-    (isPlaced(row) && !isSold(row) ? item('<span class="mi">' + INSERT_ICON + '</span>Insert new product above', `insertRowAbove(${rIdx})`) + item('<span class="mi">' + INSERT_ICON + '</span>Insert new product below', `insertRowBelow(${rIdx})`) : '') +
+    (isPlaced(row) ? item('<span class="mi">' + INSERT_ICON + '</span>Insert new product above', `insertRowAbove(${rIdx})`) + item('<span class="mi">' + INSERT_ICON + '</span>Insert new product below', `insertRowBelow(${rIdx})`) : '') +
     item('<span class="mi">⧉</span>Duplicate without photo', `duplicateRow(${rIdx})`) +
     (started ? item('<span class="mi">' + COPY_ICON + '</span>Copy data (without photo)', `copyRowData(${rIdx})`) : '') +
     (copiedRowValues ? item('<span class="mi">' + PASTE_ICON + '</span>Paste copied data here', `pasteRowData(${rIdx})`) : '') +
-    (started ? '<div class="more-sep"></div>' + (isSold(row) ? item('<span class="mi">↩</span>Back on sale (return to the main list)', `toggleSold(${rIdx})`) : item('<span class="mi">⊘</span>Mark as Sold Out', `toggleSold(${rIdx})`)) : '') +
+    (started ? '<div class="more-sep"></div>' + (isSold(row) ? item('<span class="mi">↩</span>Back on sale (remove Sold Out)', `toggleSold(${rIdx})`) : item('<span class="mi">⊘</span>Mark as Sold Out', `toggleSold(${rIdx})`)) : '') +
     '<div class="more-sep"></div>' +
     item('<span class="mi">✕</span>Delete row', `deleteRow(${rIdx})`, 'danger');
   m.dataset.row = String(rIdx);
@@ -3600,7 +3602,7 @@ function numInfo(){
   if(_numCache && _numCache.arr === rows && _numCache.len === rows.length) return _numCache;
   const n = rows.length, pre = new Int32Array(n + 1);
   let s = 0, mainPlaced = 0;
-  for(let i = 0; i < n; i++){ pre[i] = s; const r = rows[i]; if(isSold(r)) s++; else if(isPlaced(r)) mainPlaced++; }
+  for(let i = 0; i < n; i++){ pre[i] = s; const r = rows[i]; if(isSold(r)) s++; if(isPlaced(r)) mainPlaced++; }
   pre[n] = s;
   _numCache = { arr: rows, len: n, pre, sold: s, mainPlaced };
   queueMicrotask(numCacheClear);
@@ -3609,7 +3611,7 @@ function numInfo(){
 function dispNo(i){
   const r = rows[i]; if(!r) return i + 1;
   const pre = numInfo().pre;
-  return isSold(r) ? pre[i] + 1 : i + 1 - pre[i];
+  return i + 1;   // Sold Out products keep their number (they're counted like the others)
 }
 function soldCount(){ return numInfo().sold; }
 function mainPlacedCount(){ return numInfo().mainPlaced; }
@@ -3621,10 +3623,10 @@ function setSoldOut(ids, on){
   const nameOf = r => (r.values[IDX["Product Name EN"]] || '').trim() || (r.values[IDX["SKU"]] || '').trim() || 'product';
   const label = list.length === 1 ? `${on ? 'Marked as Sold Out' : 'Back on sale'}: ${nameOf(list[0])}` : `${on ? 'Marked as Sold Out' : 'Put back on sale'}: ${list.length} products`;
   mutateWithHistory(label, ()=>{
-    // stays exactly where it is — only marked (whole row highlighted, not counted)
+    // stays exactly where it is, keeps its number — only the row turns red
     list.forEach(r => { r.values[SOLD_IDX] = on ? '1' : ''; stampEdit(r); });
   });
-  if(on) showToast(list.length === 1 ? `Marked Sold Out — it stays in its place, highlighted, and isn't counted` : `${list.length} products marked Sold Out`, { label:'Undo', fn: undo });
+  if(on) showToast(list.length === 1 ? `Marked Sold Out — it keeps its place and number, row in red` : `${list.length} products marked Sold Out`, { label:'Undo', fn: undo });
   else showToast(list.length === 1 ? `Back on sale` : `${list.length} products are back on sale`, { label:'Undo', fn: undo });
   return list.length;
 }
@@ -4371,18 +4373,18 @@ function placeGroupAt(idxs, at, atIsMainNo){
   let restPlaced = 0; rest.forEach((r, i) => { if(isPlaced(r)) restPlaced = i + 1; });
   if(atIsMainNo){   // "at" counts only products on sale (Sold Out ones keep their places, unnumbered)
     let c = 0, k = restPlaced;
-    for(let i = 0; i < rest.length; i++){ if(isPlaced(rest[i]) && !isSold(rest[i])){ if(c === at){ k = i; break; } c++; } }
+    for(let i = 0; i < rest.length; i++){ if(isPlaced(rest[i])){ if(c === at){ k = i; break; } c++; } }
     at = k;
   }
   at = Math.max(0, Math.min(restPlaced, at));
   const next = rest.slice(0, at).concat(moving, rest.slice(at));
-  const first = next.slice(0, at).filter(r => isPlaced(r) && !isSold(r)).length + 1;
+  const first = next.slice(0, at).filter(isPlaced).length + 1;
   return { next, first };
 }
 /* array index of the product that shows number n in the main list */
 function idxOfMainNo(n){
   let c = 0, last = -1;
-  for(let i = 0; i < rows.length; i++){ const r = rows[i]; if(!isPlaced(r)) continue; last = i; if(!isSold(r) && ++c === n) return i; }
+  for(let i = 0; i < rows.length; i++){ const r = rows[i]; if(!isPlaced(r)) continue; last = i; if(++c === n) return i; }
   return last;
 }
 function moveGroupTo(idxs, insertBefore, keepView){
@@ -4479,7 +4481,6 @@ function posKey(e, el, rIdx){
   else if(e.key === 'Escape'){ e.preventDefault(); el.value = dispNo(rIdx); el.blur(); }
 }
 function setPosition(rIdx, raw, el){
-  if(rows[rIdx] && isSold(rows[rIdx])){ if(el) el.value = dispNo(rIdx); return; }   // Sold Out products aren't in the main order
   const filledCount = mainPlacedCount();
   let target = parseInt(String(raw).replace(/[^0-9]/g,''), 10);
   if(isNaN(target)){ if(el) el.value = dispNo(rIdx); return; }
@@ -4793,7 +4794,7 @@ function buildLiteTr(row, rIdx){
   const tr = document.createElement('tr');
   tr.className = 'v-lite' + (isSold(row) ? ' sold-row' : ''); tr.dataset.rowIndex = rIdx;
   tr.style.height = vRowH + 'px';
-  let html = `<td class="rowno"><span class="rowtop">${isSold(row) ? '<span class="sold-tag">SOLD</span>' : ''}<span class="pos-num${isSold(row) ? ' sold-num' : ''}">${dispNo(rIdx)}</span></span></td>`;
+  let html = `<td class="rowno"><span class="rowtop"><span class="pos-num">${dispNo(rIdx)}</span></span></td>`;
   flatFields.forEach((f, i) => {
     const v = row.values[i];
     if(f.type === 'image') html += `<td class="td-img"><div class="lite-img">${v ? imgTag(v) : ''}</div></td>`;
@@ -4899,8 +4900,8 @@ function buildRowTr(row, rIdx, dupeInfo){
     rowNoTd.innerHTML = `
       <span class="rowtop">
         <input type="checkbox" class="row-select" ${selectedRowIds.has(row.id)?'checked':''} onchange="toggleRowSelect(${row.id}, this.checked)">
-        <span class="status-dot ${statusClass(status)}" title="${statusLabel(status)}${issue ? ': ' + escHtml(issue) : ''}"></span>${sold ? `<span class="sold-tag" title="Sold Out — not counted">SOLD</span><span class="pos-num sold-num" title="Sold Out #${dispNo(rIdx)}">${dispNo(rIdx)}</span>` : isPlaced(row) ? posInputHTML(rIdx) : `<span class="pos-num">${dispNo(rIdx)}</span>`}
-        ${isPlaced(row) && !sold ? `<span class="drag-handle" title="Drag to reorder">⠿</span>` : ``}
+        <span class="status-dot ${statusClass(status)}" title="${statusLabel(status)}${issue ? ': ' + escHtml(issue) : ''}"></span>${isPlaced(row) ? posInputHTML(rIdx) : `<span class="pos-num">${dispNo(rIdx)}</span>`}
+        ${isPlaced(row) ? `<span class="drag-handle" title="Drag to reorder">⠿</span>` : ``}
         <button type="button" class="row-more" title="Row actions" onclick="openRowMenu(event, ${rIdx})">⋯</button>
       </span>
       <span class="rowbtns">
@@ -4909,7 +4910,7 @@ function buildRowTr(row, rIdx, dupeInfo){
         <button class="icon rowabove" title="Copy everything from the row above into this row (not the photo, SKU or Barcode)" onclick="copyFromRowAbove(${rIdx})" ${rowAboveIdx(rIdx) < 0 ? 'disabled' : ''}>${ROW_ABOVE_ICON}</button>
         <button class="icon dup" title="Duplicate this product without its photo (new SKU/Barcode to fill in)" onclick="duplicateRow(${rIdx})">⧉</button>
         <button class="icon del" title="Delete row" onclick="deleteRow(${rIdx})">✕</button>
-        ${isPlaced(row) && !sold ? `<button class="icon insrow" title="Insert a new product below this one" onclick="insertRowBelow(${rIdx})">${INSERT_ICON}</button>` : ``}
+        ${isPlaced(row) ? `<button class="icon insrow" title="Insert a new product below this one" onclick="insertRowBelow(${rIdx})">${INSERT_ICON}</button>` : ``}
         ${rowStarted ? `<button class="icon copyrow" title="Copy this product's data (without photo)" onclick="copyRowData(${rIdx})">${COPY_ICON}</button>` : ``}
         ${copiedRowValues ? `<button class="icon pasterow" title="Paste copied product data here (keeps photo, SKU, Barcode)" onclick="pasteRowData(${rIdx})">${PASTE_ICON}</button>` : ``}
       </span>`;
@@ -5143,6 +5144,7 @@ function buildRowTr(row, rIdx, dupeInfo){
     });
     { const nameTd = tr.children[IDX["Product Name EN"] + 1];      // what's missing, written under the product name
       if(nameTd){ const ln = rowLine(row, dupeInfo); const d = document.createElement('div'); d.className = 'row-issue ' + ln.cls; d.textContent = ln.text; d.title = ln.text; nameTd.appendChild(d);
+        if(sold){ const so = document.createElement('div'); so.className = 'sold-badge'; so.textContent = 'SOLD OUT'; nameTd.insertBefore(so, d); }
         const note = noteOf(row), n = document.createElement('div'); n.className = 'row-note'; n.textContent = note ? '📝 ' + note : ''; n.title = note ? 'Internal note: ' + note : ''; nameTd.appendChild(n); } }
     return markXiCells(tr);
 }
@@ -5167,7 +5169,6 @@ function buildCard(row, status, pct, rowStarted, sel, placed, sold, issue){
         ${placed ? `<input class="pos-input mpos" type="text" inputmode="numeric" value="" aria-label="Position"
           title="Position — type a new number and press Enter to move this product"
           onfocus="this.select()" onkeydown="posKey(event, this, ri(${id}))" onchange="setPosition(ri(${id}), this.value, this)">` : ``}
-        ${sold ? `<span class="sold-tag">SOLD</span><span class="pos-num sold-num mpos" title="Sold Out number"></span>` : ``}
       </div>
       <div class="mcard-thumb">${imgUrl ? imgTag(imgUrl) : `<span class="mcard-noimg">No photo</span>`}</div>
       <div class="mcard-body">
@@ -5176,6 +5177,7 @@ function buildCard(row, status, pct, rowStarted, sel, placed, sold, issue){
         <div class="mcard-meta">
           ${rowStarted ? `<span class="mcard-status ${statusClass(status)}">${statusLabel(status)}</span>` : ``}
           ${price ? `<span class="mcard-price">$${escHtml(price)}</span>` : ``}
+          ${sold ? `<span class="sold-badge">SOLD OUT</span>` : ``}
           ${noteMarkHTML(row)}
         </div>
         ${rowStarted && issue && issue.text ? `<div class="mcard-issue ${issue.cls}">${escHtml(issue.text)}</div>` : ``}
@@ -5224,7 +5226,7 @@ function renderBody(){
     const rowStarted = rowHasAnyValue(row); // false only for a completely untouched row — suppresses red highlighting
 
    {   // ---- phone card: reused when nothing on it changed, so moving/deleting is instant
-    const sold = isSold(row), sel = selectedRowIds.has(row.id), placed = isPlaced(row) && !sold;
+    const sold = isSold(row), sel = selectedRowIds.has(row.id), placed = isPlaced(row);
     const sig = [row.values[IDX["Product Name EN"]], row.values[IDX["SKU"]], row.values[IDX["Main Category"]], row.values[IDX["Regular Price"]], row.values[IDX["Product Image"]], status, issue, rowLine(row, dupeInfo).text, noteOf(row), sel, placed, sold, rowStarted, !!copiedRowValues, rows[0] === row].join('\u0001');
     let c = cardCache.get(row.id);
     if(!c || c.sig !== sig){ c = { el: buildCard(row, status, pct, rowStarted, sel, placed, sold, rowLine(row, dupeInfo)), sig }; cardCache.set(row.id, c); }
@@ -5406,7 +5408,7 @@ function refreshFocusedHeader(){
 }
 function updateStats(){
   const dupeInfo = getDupeSets();
-  const P = rows.filter(r => rowHasAnyValue(r) && !isSold(r));   // empty rows aren't products; Sold Out ones are counted on their own
+  const P = rows.filter(rowHasAnyValue);   // empty rows aren't products (Sold Out ones count too)
   { const sc = document.getElementById('soldCount'); if(sc) sc.textContent = soldCount(); }
   document.getElementById('statRows').textContent = P.length;
   const needFix = P.filter(r => rowNeedsFixing(r, dupeInfo)).length;
@@ -5647,7 +5649,7 @@ function resetFiltersQuiet(){
 
 /* ---- Entry queue ---- */
 function goToNextIncomplete(){
-  const idx = rows.findIndex(r => rowHasAnyValue(r) && !isSold(r) && computeStatus(r) === 'Incomplete');
+  const idx = rows.findIndex(r => rowHasAnyValue(r) && computeStatus(r) === 'Incomplete');
   if(idx === -1){ flashQueueText('Nothing incomplete — nice work.'); return; }
   applyView('all');
   const tr = ensureRowRendered(idx, true);
@@ -6058,7 +6060,7 @@ function renderFocusedMode(){
   document.getElementById('fhCenter').innerHTML = `
     <div class="fh-title-row">
       <strong class="fh-title">${row.values[IDX["Product Name EN"]] || 'Untitled product'}</strong>
-      <span class="fh-count">${isSold(row) ? 'Sold Out' : 'Product'} ${dispNo(focusedRowIdx)} / ${isSold(row) ? soldCount() : Math.max(rows.filter(r => rowHasAnyValue(r) && !isSold(r)).length, dispNo(focusedRowIdx))}</span>
+      <span class="fh-count">${isSold(row) ? 'Sold Out · Product' : 'Product'} ${dispNo(focusedRowIdx)} / ${Math.max(rows.filter(rowHasAnyValue).length, dispNo(focusedRowIdx))}</span>
     </div>
     <div class="fh-meta-row">
       <span class="focused-status-pill">${escHtml((()=>{ const iss = rowIssueText(row, getDupeSets()); return iss ? `${statusLabel(status)} · ${iss}` : statusLabel(status); })())}</span>
@@ -6450,7 +6452,7 @@ function deliverFile(blob, name, summary){
 }
 
 function exportCSV(){
-  const filled = rows.filter(r => rowHasAnyValue(r) && isSold(r) === soldOnlyNow());   // the list being looked at (main list or Sold Out)
+  const filled = rows.filter(r => rowHasAnyValue(r) && (!soldOnlyNow() || isSold(r)));   // the list being looked at (main list or Sold Out)
   const picked = filled.filter(r => selectedRowIds.has(r.id));
   const list = picked.length ? picked : filled;
   if(!list.length){ showToast('There are no products to export yet'); return; }
@@ -6578,7 +6580,7 @@ async function photoToJpeg(url){
   return { data: new Uint8Array(await out.arrayBuffer()), w, h };
 }
 async function exportExcel(){
-  const filled = rows.filter(r => rowHasAnyValue(r) && isSold(r) === soldOnlyNow());   // the list being looked at (main list or Sold Out)
+  const filled = rows.filter(r => rowHasAnyValue(r) && (!soldOnlyNow() || isSold(r)));   // the list being looked at (main list or Sold Out)
   const picked = filled.filter(r => selectedRowIds.has(r.id));
   const list = picked.length ? picked : filled;
   if(!list.length){ showToast('There are no products to export yet'); return; }
@@ -6729,12 +6731,12 @@ document.addEventListener('click', e => { if(!e.target.closest('.export-wrap')) 
 
 function copyAsCSV(){
   const header = flatFields.map(f => f.name);
-  const csvRows = [header, ...rows.filter(r => rowHasAnyValue(r) && isSold(r) === soldOnlyNow()).map(r=>r.values.slice(0, flatFields.length))];
+  const csvRows = [header, ...rows.filter(r => rowHasAnyValue(r) && (!soldOnlyNow() || isSold(r))).map(r=>r.values.slice(0, flatFields.length))];
   const csv = csvRows.map(r => r.map(c => `"${(c||"").toString().replace(/"/g,'""')}"`).join(",")).join("\n");
   writeClipboard(csv).then(()=>showToast('All products copied as CSV')).catch(()=>showToast('Copy failed — use Export CSV instead'));
 }
 function copyAsJSON(){
-  const out = rows.filter(r => rowHasAnyValue(r) && isSold(r) === soldOnlyNow()).map(row => {
+  const out = rows.filter(r => rowHasAnyValue(r) && (!soldOnlyNow() || isSold(r))).map(row => {
     const obj = {};
     flatFields.forEach((f, i) => obj[f.name] = row.values[i] || "");
     return obj;
