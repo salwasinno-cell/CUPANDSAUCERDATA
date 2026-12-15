@@ -963,7 +963,7 @@ applyPhoneLayout(computePhoneLayout());
       <div class="brandmark">Cup <span class="amp">&amp;</span> Saucer</div>
       <div class="eyebrow">Product Catalog · Data Entry</div>
       <h1>Master Product Data Entry</h1>
-      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.12.15.6</span></div>
+      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.12.15.7</span></div>
       <div class="user-line">
         Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name">
         <span class="save-status" id="saveStatus">Connecting…</span>
@@ -1269,7 +1269,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.15.6';
+const APP_VERSION = '2026.12.15.7';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -5455,7 +5455,8 @@ function parseRowQuery(q){
   if(!m) return null;
   let a = parseInt(m[2], 10), b = m[3] !== undefined ? parseInt(m[3], 10) : a;
   if(b < a){ const t = a; a = b; b = t; }
-  return { from: a, to: b, only: !!m[1] || m[3] !== undefined };
+  // a plain number that can be a row number (606) shows only that row; a longer one (a barcode) searches the text
+  return { from: a, to: b, only: !!m[1] || m[3] !== undefined || b <= rows.length };
 }
 function buildFilterPass(){
   const inSold = soldOnlyNow();
