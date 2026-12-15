@@ -69,6 +69,8 @@
   .stat .num{font-size:19px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;}
   .stat .num.warn{color:var(--danger);}
   .stat .num.amber{color:var(--warn);}
+  .filter-row .sel-all-btn{flex-shrink:0;}
+  .stat[hidden]{display:none !important;}
   .row-issue{margin:5px 2px 0;font-size:11px;line-height:1.3;color:#B0332E;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;}
   .row-issue:empty{display:none;}
   .stat-click{cursor:pointer;border-radius:4px;-webkit-tap-highlight-color:transparent;}
@@ -949,7 +951,7 @@ applyPhoneLayout(computePhoneLayout());
       <div class="brandmark">Cup <span class="amp">&amp;</span> Saucer</div>
       <div class="eyebrow">Product Catalog · Data Entry</div>
       <h1>Master Product Data Entry</h1>
-      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.12.15.2</span></div>
+      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.12.15.3</span></div>
       <div class="user-line">
         Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name">
         <span class="save-status" id="saveStatus">Connecting…</span>
@@ -1003,9 +1005,9 @@ applyPhoneLayout(computePhoneLayout());
   <div class="stat stat-click" role="button" tabindex="0" title="All the products (Sold Out ones not counted). Click to show them all." onclick="statClick('all')" onkeydown="if(event.key==='Enter')statClick('all')"><div class="num" id="statRows">0</div><div class="lbl">Products</div></div>
   <div class="stat"><div class="num" id="statFields">0</div><div class="lbl">Fields Tracked</div></div>
   <div class="stat stat-click" role="button" tabindex="0" title="Products with something to fix: a required field empty, a wrong value, or a SKU/barcode used twice. Click to show only them." onclick="statClick('issues')" onkeydown="if(event.key==='Enter')statClick('issues')"><div class="num warn" id="statFilled">0</div><div class="lbl">Need Fixing</div></div>
-  <div class="stat stat-click" role="button" tabindex="0" title="Products with at least one required field (marked *) still empty. Click to show only them." onclick="statClick('missing')" onkeydown="if(event.key==='Enter')statClick('missing')"><div class="num warn" id="statIncomplete">0</div><div class="lbl">Missing Required</div></div>
-  <div class="stat stat-click" role="button" tabindex="0" title="Products whose SKU or barcode is used by another product. Click to show only them." onclick="statClick('dupes')" onkeydown="if(event.key==='Enter')statClick('dupes')"><div class="num warn" id="statDupes">0</div><div class="lbl">Duplicate SKU/Barcode</div></div>
-  <div class="stat stat-click" role="button" tabindex="0" title="Products with a wrong value, e.g. a price or size of 0. Click to show only them." onclick="statClick('invalid')" onkeydown="if(event.key==='Enter')statClick('invalid')"><div class="num amber" id="statInvalid">0</div><div class="lbl">Invalid Values</div></div>
+  <div class="stat stat-click stat-merged" hidden role="button" tabindex="0" title="Products with at least one required field (marked *) still empty. Click to show only them." onclick="statClick('missing')" onkeydown="if(event.key==='Enter')statClick('missing')"><div class="num warn" id="statIncomplete">0</div><div class="lbl">Missing Required</div></div>
+  <div class="stat stat-click stat-merged" hidden role="button" tabindex="0" title="Products whose SKU or barcode is used by another product. Click to show only them." onclick="statClick('dupes')" onkeydown="if(event.key==='Enter')statClick('dupes')"><div class="num warn" id="statDupes">0</div><div class="lbl">Duplicate SKU/Barcode</div></div>
+  <div class="stat stat-click stat-merged" hidden role="button" tabindex="0" title="Products with a wrong value, e.g. a price or size of 0. Click to show only them." onclick="statClick('invalid')" onkeydown="if(event.key==='Enter')statClick('invalid')"><div class="num amber" id="statInvalid">0</div><div class="lbl">Invalid Values</div></div>
   <div class="stat stat-click" role="button" tabindex="0" title="Products with no photo yet. Click to show only them." onclick="statClick('noimage')" onkeydown="if(event.key==='Enter')statClick('noimage')"><div class="num amber" id="statNoImage">0</div><div class="lbl">Missing Images</div></div>
   <div class="stat stat-click" role="button" tabindex="0" title="Products approved or published. Click to show only them." onclick="statClick('ready')" onkeydown="if(event.key==='Enter')statClick('ready')"><div class="num" id="statReady">0</div><div class="lbl">Ready to Publish</div></div>
   <div class="stat stat-click" role="button" tabindex="0" title="Products with nothing missing and nothing wrong. Click to show only them." onclick="statClick('complete')" onkeydown="if(event.key==='Enter')statClick('complete')"><div class="num" id="statAvgCompletion">0</div><div class="lbl">Nothing Missing</div></div>
@@ -1014,21 +1016,13 @@ applyPhoneLayout(computePhoneLayout());
 <div class="search-bar">
   <div class="filter-row">
     <input class="search-box" id="searchBox" type="search" placeholder="Search by name, SKU, brand, category, or row # (e.g. 55 or 40-60)…" title="Type a row number (55), a range (40-60), or #55 for that row only" oninput="applyFilters()">
-    <label><input type="checkbox" id="onlyIncomplete" onchange="applyFilters()"> Missing required</label>
-    <label><input type="checkbox" id="onlyDupes" onchange="applyFilters()"> Duplicates</label>
-    <label><input type="checkbox" id="onlyInvalid" onchange="applyFilters()"> Invalid values</label>
+    <button class="btn-ghost sel-all-btn" id="selAllBtn" type="button" onclick="selectAllShown(!allShownSelected())" title="Tick every product shown (search and filters apply)">☐ Select all</button>
+    <span hidden><input type="checkbox" id="onlyIncomplete" onchange="applyFilters()"><input type="checkbox" id="onlyDupes" onchange="applyFilters()"><input type="checkbox" id="onlyInvalid" onchange="applyFilters()"><span id="queueText"></span></span>
   </div>
-</div>
-
-<div class="queue-bar">
-  <button class="btn-ghost sel-all-btn" id="selAllBtn" type="button" onclick="selectAllShown(!allShownSelected())" title="Tick every product shown (search and filters apply)">☐ Select all</button>
-  <span class="queue-text" id="queueText">Queue: —</span>
-  <button class="btn-ghost" style="padding:6px 12px;" onclick="goToNextIncomplete()">Next Incomplete Product →</button>
 </div>
 
 <div class="views-row" id="viewsRow">
   <button class="view-pill active" data-view="all" onclick="applyView('all')">All Products</button>
-  <button class="view-pill" data-view="incomplete" onclick="applyView('incomplete')">Incomplete</button>
   <button class="view-pill" data-view="ready" onclick="applyView('ready')">Ready to Publish</button>
   <button class="view-pill" data-view="noimage" onclick="applyView('noimage')">Missing Photos</button>
   <button class="view-pill" data-view="noarabic" onclick="applyView('noarabic')">Missing Arabic</button>
@@ -1262,7 +1256,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.15.2';
+const APP_VERSION = '2026.12.15.3';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -2801,6 +2795,7 @@ function rowIssueText(row, dupeInfo){
   }
   return parts.join(' · ');
 }
+function statusLabel(st){ return st === 'Incomplete' ? 'Needs fixing' : st; }
 function rowNeedsFixing(row, dupeInfo){ return rowMissingRequired(row) || rowHasInvalid(row) || rowHasDupe(row, dupeInfo); }
 function rowHasInvalid(row){
   return flatFields.some((f,i)=> isFieldInvalid(f, row.values[i]));
@@ -3877,7 +3872,7 @@ function showOrderSetupNotice(show){
   el.innerHTML = `<b>One-time database update needed</b> so product order and every edit are saved safely on all devices.
     In Supabase → SQL Editor → New query, paste the file <code>supabase-update.sql</code> (included in the zip), click Run, then reload this page.
     <button type="button" onclick="this.parentNode.remove()">Dismiss</button>`;
-  const anchor = document.querySelector('.queue-bar') || document.body.firstChild;
+  const anchor = document.getElementById('viewsRow') || document.body.firstChild;
   anchor.parentNode.insertBefore(el, anchor);
 }
 function orderSignature(list){ return list.filter(isPlaced).map(r=>String(r.id)).join(','); }
@@ -4866,7 +4861,7 @@ function buildRowTr(row, rIdx, dupeInfo){
     rowNoTd.innerHTML = `
       <span class="rowtop">
         <input type="checkbox" class="row-select" ${selectedRowIds.has(row.id)?'checked':''} onchange="toggleRowSelect(${row.id}, this.checked)">
-        <span class="status-dot ${statusClass(status)}" title="${status}${issue ? ': ' + escHtml(issue) : ''}"></span>${sold ? `<span class="sold-tag" title="Sold Out — not counted">SOLD</span><span class="pos-num sold-num" title="Sold Out #${dispNo(rIdx)}">${dispNo(rIdx)}</span>` : isPlaced(row) ? posInputHTML(rIdx) : `<span class="pos-num">${dispNo(rIdx)}</span>`}
+        <span class="status-dot ${statusClass(status)}" title="${statusLabel(status)}${issue ? ': ' + escHtml(issue) : ''}"></span>${sold ? `<span class="sold-tag" title="Sold Out — not counted">SOLD</span><span class="pos-num sold-num" title="Sold Out #${dispNo(rIdx)}">${dispNo(rIdx)}</span>` : isPlaced(row) ? posInputHTML(rIdx) : `<span class="pos-num">${dispNo(rIdx)}</span>`}
         ${isPlaced(row) && !sold ? `<span class="drag-handle" title="Drag to reorder">⠿</span>` : ``}
         <button type="button" class="row-more" title="Row actions" onclick="openRowMenu(event, ${rIdx})">⋯</button>
       </span>
@@ -5140,7 +5135,7 @@ function buildCard(row, status, pct, rowStarted, sel, placed, sold, issue){
         <div class="mcard-title${name?'':' untitled'}">${name ? escHtml(name) : (rowStarted ? 'Untitled product' : 'Empty row')}</div>
         <div class="mcard-sub">${rowStarted ? escHtml(subLine) : 'Tap to start entering a product'}</div>
         <div class="mcard-meta">
-          ${rowStarted ? `<span class="mcard-status ${statusClass(status)}">${status}</span>` : ``}
+          ${rowStarted ? `<span class="mcard-status ${statusClass(status)}">${statusLabel(status)}</span>` : ``}
           ${price ? `<span class="mcard-price">$${escHtml(price)}</span>` : ``}
         </div>
         ${rowStarted ? `<div class="mcard-issue${issue ? '' : ' ok'}">${issue ? escHtml(issue) : '✓ Nothing missing'}</div>` : ``}
@@ -5321,7 +5316,7 @@ function refreshRowIndicators(rIdx, dupeInfo){
     const category = row.values[IDX["Main Category"]];
     const dot = tr.querySelector('.status-dot');
     const issue = rowIssueText(row, dupeInfo);
-    if(dot){ dot.className = 'status-dot ' + statusClass(status); dot.title = status + (issue ? ': ' + issue : ''); }
+    if(dot){ dot.className = 'status-dot ' + statusClass(status); dot.title = statusLabel(status) + (issue ? ': ' + issue : ''); }
     const iss = tr.querySelector('.row-issue'); if(iss && iss.textContent !== issue){ iss.textContent = issue; iss.title = issue; }
     flatFields.forEach((f, cIdx) => {
       if(f.type === 'image') return;
@@ -5350,7 +5345,7 @@ function refreshFocusedHeader(){
   const titleEl = document.querySelector('.fh-title');
   if(titleEl) titleEl.textContent = row.values[IDX["Product Name EN"]] || 'Untitled product';
   const pillEl = document.querySelector('.focused-status-pill');
-  if(pillEl){ const iss = rowIssueText(row, getDupeSets()); pillEl.textContent = iss ? `${status} · ${iss}` : status; }
+  if(pillEl){ const iss = rowIssueText(row, getDupeSets()); pillEl.textContent = iss ? `${statusLabel(status)} · ${iss}` : statusLabel(status); }
   const saveEl = document.getElementById('focusedSaveStatus');
   if(saveEl) saveEl.textContent = document.getElementById('saveStatus').textContent;
   const stepper = document.getElementById('focusedStepper');
@@ -5382,7 +5377,7 @@ function updateStats(){
 
   const incomplete = P.filter(r=>computeStatus(r)==='Incomplete').length;
   const awaitingReview = P.filter(r=>computeStatus(r)==='Needs Review' || computeStatus(r)==='Ready for Review').length;
-  document.getElementById('queueText').innerHTML = `Queue: <span class="q-link" onclick="statClick('all')" title="Show all products"><strong>${P.length}</strong> products</span> · <span class="q-link" onclick="statClick('incomplete')" title="Incomplete = a required field (*) is empty or a value is in the wrong format. Click to show only them."><strong>${incomplete}</strong> incomplete</span> · <span class="q-link" onclick="statClick('review')" title="Complete products not approved yet. Click to show only them."><strong>${awaitingReview}</strong> awaiting review</span>`;
+  if(false) document.getElementById('queueText').innerHTML = `Queue: <span class="q-link" onclick="statClick('all')" title="Show all products"><strong>${P.length}</strong> products</span> · <span class="q-link" onclick="statClick('incomplete')" title="Incomplete = a required field (*) is empty or a value is in the wrong format. Click to show only them."><strong>${incomplete}</strong> incomplete</span> · <span class="q-link" onclick="statClick('review')" title="Complete products not approved yet. Click to show only them."><strong>${awaitingReview}</strong> awaiting review</span>`;
 
   refreshFilterOptions();
 }
@@ -5552,6 +5547,7 @@ const STAT_INFO = {
 };
 let activeStat = null;
 function statClick(kind){
+  if(kind === 'missing' || kind === 'incomplete' || kind === 'dupes' || kind === 'invalid') kind = 'issues';   // all one: "Need Fixing"
   if(kind !== 'all' && activeStat === kind) kind = 'all';      // tap again = show everything
   const viewFor = { all:'all', noimage:'noimage', ready:'ready', incomplete:'incomplete' };
   applyView(viewFor[kind] || 'all');
@@ -5946,7 +5942,7 @@ function openPreview(rIdx){
     <div class="pv-title-ar">${v('Product Name AR')}</div>
     <div class="pv-price">${price ? '$' + parseFloat(price).toFixed(2) : 'No price set'}</div>
     <div style="margin-bottom:10px;">
-      <span class="pv-badge" style="background:var(--brass-light);color:#4A3B1D;">${escHtml((()=>{ const iss = rowIssueText(row, getDupeSets()); return iss ? `${status} · ${iss}` : status; })())}</span>
+      <span class="pv-badge" style="background:var(--brass-light);color:#4A3B1D;">${escHtml((()=>{ const iss = rowIssueText(row, getDupeSets()); return iss ? `${statusLabel(status)} · ${iss}` : statusLabel(status); })())}</span>
     </div>
     <div class="pv-desc">${v('Description EN') || '<span style="color:var(--ink-soft);">No description yet.</span>'}</div>
     <div class="pv-row"><span>SKU</span><span>${v('SKU') || '—'}</span></div>
@@ -6022,7 +6018,7 @@ function renderFocusedMode(){
       <span class="fh-count">${isSold(row) ? 'Sold Out' : 'Product'} ${dispNo(focusedRowIdx)} / ${isSold(row) ? soldCount() : Math.max(rows.filter(r => rowHasAnyValue(r) && !isSold(r)).length, dispNo(focusedRowIdx))}</span>
     </div>
     <div class="fh-meta-row">
-      <span class="focused-status-pill">${escHtml((()=>{ const iss = rowIssueText(row, getDupeSets()); return iss ? `${status} · ${iss}` : status; })())}</span>
+      <span class="focused-status-pill">${escHtml((()=>{ const iss = rowIssueText(row, getDupeSets()); return iss ? `${statusLabel(status)} · ${iss}` : statusLabel(status); })())}</span>
       ${rowHasAnyValue(row) ? `<button type="button" class="fh-sold-btn${isSold(row) ? ' on' : ''}" onclick="toggleSoldFocused()" title="${isSold(row) ? 'Return this product to the main list' : 'Move this product to the Sold Out list'}">${isSold(row) ? '↩ Back on sale' : '⊘ Mark Sold Out'}</button>` : ``}
       <span id="focusedSaveStatus" class="fh-save">${document.getElementById('saveStatus').textContent}</span>
     </div>
