@@ -780,12 +780,15 @@
   body.rows-compact .row-more{display:inline-flex;}
   body.rows-compact .rowno .rowbtns{display:none !important;}
   body.rows-compact .rowno .rowtop{margin-bottom:0;gap:4px;}
-  body.rows-compact .rowno, body.rows-compact .rowno-head{min-width:0;width:1px;white-space:nowrap;padding-left:4px !important;padding-right:4px !important;}
-  body.rows-compact .rowno .rowtop{gap:3px;}
-  body.rows-compact .rowno .pos-input{width:34px;min-width:0;padding-left:2px;padding-right:2px;}
+  body.rows-compact .rowno, body.rows-compact .rowno-head{box-sizing:border-box;width:92px;min-width:92px;max-width:92px;white-space:nowrap;padding-left:4px !important;padding-right:4px !important;}
+  body.rows-compact .rowno .rowtop{gap:3px;justify-content:flex-start;}
+  body.rows-compact .rowno input.row-select{margin:0 2px 0 0;}
+  body.rows-compact .rowno .pos-input{width:31px;min-width:0;padding-left:1px;padding-right:1px;}
+  body.rows-compact .rowno .row-more{width:18px;}
   .rowno .status-dot{display:none !important;}
-  #tbody td.rowno.rn-ok{background:#E6F2E9 !important;}
-  #tbody td.rowno.rn-fix{background:#F9E6E2 !important;}
+  #tbody td.rowno.rn-ok{background:#D3EBDB !important;}
+  #tbody td.rowno.rn-fix{background:#F5D2CB !important;}
+  #tbody td.rowno.rn-todo{background:#F5E3C2 !important;}
   .row-menu{min-width:240px;}
   .row-menu button{display:flex;align-items:center;gap:6px;}
   .row-menu button svg{flex-shrink:0;}
@@ -1141,7 +1144,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot">Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name"><br><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.6</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot">Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name"><br><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.7</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1429,7 +1432,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.6';
+const APP_VERSION = '2026.12.16.7';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -2989,7 +2992,7 @@ function rowNoClass(row, dupeInfo){
   if(!rowHasAnyValue(row)) return '';
   if(rowNeedsFixing(row, dupeInfo)) return 'rn-fix';
   const st = computeStatus(row);
-  return (st === 'Complete' || st === 'Published') ? 'rn-ok' : '';
+  return (st === 'Complete' || st === 'Published') ? 'rn-ok' : 'rn-todo';   // not complete yet
 }
 function rowNeedsFixing(row, dupeInfo){ return rowMissingRequired(row) || rowHasInvalid(row) || rowHasDupe(row, dupeInfo); }
 function rowHasInvalid(row){
@@ -5542,7 +5545,7 @@ function refreshRowIndicators(rIdx, dupeInfo){
     const rowStarted = rowHasAnyValue(row);
     const category = row.values[IDX["Main Category"]];
     const dot = tr.querySelector('.status-dot');
-    { const rn = tr.querySelector('td.rowno'); if(rn){ rn.classList.remove('rn-ok', 'rn-fix'); const c = rowNoClass(row, dupeInfo); if(c) rn.classList.add(c); } }
+    { const rn = tr.querySelector('td.rowno'); if(rn){ rn.classList.remove('rn-ok', 'rn-fix', 'rn-todo'); const c = rowNoClass(row, dupeInfo); if(c) rn.classList.add(c); } }
     const issue = rowIssueText(row, dupeInfo);
     if(dot){ dot.className = 'status-dot ' + statusClass(status); dot.title = statusLabel(status) + (issue ? ': ' + issue : ''); }
     const iss = tr.querySelector('.row-issue');
