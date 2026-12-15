@@ -789,12 +789,19 @@
   #tbody td.rowno.rn-ok{background:#D3EBDB !important;}
   #tbody td.rowno.rn-fix{background:#F5D2CB !important;}
   #tbody td.rowno.rn-todo{background:#F5E3C2 !important;}
-  /* Sold Out view: the first column splits in two — the sold-out count | the real number */
-  .sold-seqcol, .sold-seqnum, .plist .c-sold{display:none;}
-  body.sold-mode .sold-seqcol{display:flex;position:absolute;left:0;top:0;bottom:0;width:40px;box-sizing:border-box;justify-content:center;align-items:flex-start;padding-top:9px;border-right:1px solid var(--hairline-strong);background:#FBEFEC;color:#B3412E;font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums;}
-  body.sold-mode .sold-seqhead{align-items:center;padding-top:0;font-size:9.5px;letter-spacing:.04em;text-transform:uppercase;font-weight:700;background:#F6E2DD;}
-  body.sold-mode .rowno, body.sold-mode th.rowno-head{padding-left:44px !important;}
-  body.sold-mode.rows-compact .rowno, body.sold-mode.rows-compact .rowno-head{width:132px;min-width:132px;max-width:132px;}
+  /* Sold Out view: the first column splits in two — [sold count · tick box · ⋯] | [real number] */
+  .sold-seqcol, .sold-seqnum, .sold-numhead, .plist .c-sold{display:none;}
+  body.sold-mode #tbody td.rowno::before{content:"";position:absolute;left:0;top:0;bottom:0;width:76px;background:#FBEFEC;border-right:1px solid var(--hairline-strong);}
+  body.sold-mode .rowno, body.sold-mode th.rowno-head{box-sizing:border-box;width:120px !important;min-width:120px !important;max-width:120px !important;padding:6px 4px !important;}
+  body.sold-mode .rowno .rowtop{position:relative;z-index:1;justify-content:flex-start;gap:5px;margin:0;}
+  body.sold-mode .rowno .sold-seqcol{display:inline-block;order:0;min-width:20px;text-align:center;color:#B3412E;font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums;}
+  body.sold-mode .rowno .row-select{order:1;margin:0;}
+  body.sold-mode .rowno .row-more{order:2;display:inline-flex !important;width:18px;}
+  body.sold-mode .rowno .pos-input, body.sold-mode .rowno .pos-num{order:3;margin-left:auto;width:36px;text-align:center;}
+  body.sold-mode .rowno .drag-handle, body.sold-mode .rowno .rowbtns, body.sold-mode .rowno .sold-tag{display:none !important;}
+  body.sold-mode th.rowno-head .sel-all-head{display:none;}
+  body.sold-mode .sold-seqhead{display:flex;position:absolute;left:0;top:0;bottom:0;width:76px;box-sizing:border-box;align-items:center;justify-content:center;border-right:1px solid var(--hairline-strong);background:#F6E2DD;color:#9A3726;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:700;}
+  body.sold-mode .sold-numhead{display:flex;position:absolute;right:0;top:0;bottom:0;width:44px;align-items:center;justify-content:center;font-weight:700;color:var(--ink-soft);}
   body.sold-mode .plist .c-sold{display:table-cell;width:56px;color:#B3412E;font-weight:700;background:#FBEFEC;border-right:1px solid #ECE6DC;text-align:center;}
   body.sold-mode .plist thead .c-sold{color:#9A3726;}
   body.sold-mode .sold-seqnum.mseq{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:700;color:#fff;background:#B3412E;border-radius:5px;padding:2px 6px;}
@@ -1153,7 +1160,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot">Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name"><br><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.9</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot">Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name"><br><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.10</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1442,7 +1449,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.9';
+const APP_VERSION = '2026.12.16.10';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -3289,7 +3296,7 @@ function buildHead(){
   });
   const fieldRow = document.createElement('tr');
   fieldRow.className = 'field';
-  fieldRow.innerHTML = `<th class="rowno-head"><span class="sold-seqcol sold-seqhead">Sold #</span><label class="sel-all-head" title="Select all products shown (Ctrl+click a box to untick)"><input type="checkbox" id="selAllHead" onchange="selectAllShown(this.checked)"></label></th>`;
+  fieldRow.innerHTML = `<th class="rowno-head"><span class="sold-seqhead">Sold #</span><span class="sold-numhead">#</span><label class="sel-all-head" title="Select all products shown (Ctrl+click a box to untick)"><input type="checkbox" id="selAllHead" onchange="selectAllShown(this.checked)"></label></th>`;
   flatFields.forEach(f => {
     const th = document.createElement('th');
     if(f.type === 'image'){
@@ -5786,8 +5793,9 @@ function fitRowNoCol(){
   if(!col) return;
   const cur = parseInt(col.style.width, 10); if(!cur) return;
   const sold = document.body.classList.contains('sold-mode');
-  if(col.dataset.base === undefined) col.dataset.base = String(sold ? cur - 40 : cur);
-  const want = parseInt(col.dataset.base, 10) + (sold ? 40 : 0);
+  if(col.dataset.base === undefined && !sold) col.dataset.base = String(cur);
+  if(col.dataset.base === undefined) return;
+  const want = sold ? 120 : parseInt(col.dataset.base, 10);
   if(cur === want) return;
   col.style.width = want + 'px';
   const t = col.closest('table'); if(t && t.style.width) t.style.width = (parseInt(t.style.width, 10) + want - cur) + 'px';
