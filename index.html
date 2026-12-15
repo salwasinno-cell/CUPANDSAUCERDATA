@@ -1167,7 +1167,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.14</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.15</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1463,7 +1463,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.14';
+const APP_VERSION = '2026.12.16.15';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -2307,7 +2307,7 @@ async function fetchAllData(){
   applyConfig(cfgRow && cfgRow.data);
   renameSubcatInProducts();
   healOptionLists();
-  setTimeout(offerOptionRecovery, 1500);
+  // the "Restore missing options" message no longer pops up by itself (removed on request)
 
   const activityRows = actRes && actRes.data;
   activityLog = (activityRows||[]).map(a => ({ time: new Date(a.at).getTime(), text: a.text, user: a.actor }));
