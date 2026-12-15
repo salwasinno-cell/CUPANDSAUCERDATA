@@ -124,6 +124,13 @@
   .rowno .status-dot.status-incomplete{background:var(--danger);}
   .rowno .status-dot.status-review{background:var(--warn);}
   .rowno .status-dot.status-ready{background:var(--brass-dim);}
+  .rowno .status-dot.status-complete{background:#3E8E5A;}
+  .row-issue.ok{color:#3E8E5A;font-weight:600;}
+  .row-issue.todo{color:var(--ink-soft);}
+  .note-mark{cursor:pointer;font-size:12px;line-height:1;padding:1px 3px;border-radius:3px;background:#FFF3C4;border:1px solid #E8C860;}
+  .mcard-meta .note-mark{font-size:11px;padding:2px 6px;}
+  .row-note{margin:4px 2px 0;padding:2px 6px;font-size:11px;line-height:1.3;background:#FFF3C4;border:1px solid #E8C860;border-radius:3px;color:#5C4A12;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .row-note:empty{display:none;}
   .rowno .status-dot.status-published{background:var(--ok);}
 
   input.cell, select.cell, textarea.cell{width:100%;min-width:130px;border:none;border-left:2px solid transparent;background:transparent;font-family:inherit;font-size:12.8px;color:var(--ink);padding:9px 14px;outline:none;appearance:none;-webkit-appearance:none;}
@@ -429,6 +436,9 @@
     .mcard-status.status-incomplete{background:var(--danger-light);color:var(--danger);}
     .mcard-status.status-review{background:var(--warn-light);color:var(--warn);}
     .mcard-status.status-ready{background:var(--brass-light);color:var(--brass-dim);}
+    .mcard-status.status-complete{background:#DDF0E3;color:#2E7048;}
+    .mcard-issue.todo{color:var(--ink-soft);font-weight:400;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+    .mcard-issue.ok{display:none;}
     .mcard-status.status-published{background:#E4EBE3;color:var(--ok);}
     .mcard-price{font-size:12.5px;font-weight:600;color:var(--ink);}
     .mcard-pct{font-size:10.5px;color:var(--ink-soft);flex-shrink:0;}
@@ -951,7 +961,7 @@ applyPhoneLayout(computePhoneLayout());
       <div class="brandmark">Cup <span class="amp">&amp;</span> Saucer</div>
       <div class="eyebrow">Product Catalog · Data Entry</div>
       <h1>Master Product Data Entry</h1>
-      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.12.15.4</span></div>
+      <div class="meta-line">Approved field set · <strong>7 sections</strong> · <strong id="fieldCountTop">–</strong> fields per product · <span class="app-version" title="Version of this tool running on this device">Version 2026.12.15.5</span></div>
       <div class="user-line">
         Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name">
         <span class="save-status" id="saveStatus">Connecting…</span>
@@ -1010,7 +1020,7 @@ applyPhoneLayout(computePhoneLayout());
   <div class="stat stat-click stat-merged" hidden role="button" tabindex="0" title="Products with a wrong value, e.g. a price or size of 0. Click to show only them." onclick="statClick('invalid')" onkeydown="if(event.key==='Enter')statClick('invalid')"><div class="num amber" id="statInvalid">0</div><div class="lbl">Invalid Values</div></div>
   <div class="stat stat-click" role="button" tabindex="0" title="Products with no photo yet. Click to show only them." onclick="statClick('noimage')" onkeydown="if(event.key==='Enter')statClick('noimage')"><div class="num amber" id="statNoImage">0</div><div class="lbl">Missing Images</div></div>
   <div class="stat stat-click" role="button" tabindex="0" title="Products approved or published. Click to show only them." onclick="statClick('ready')" onkeydown="if(event.key==='Enter')statClick('ready')"><div class="num" id="statReady">0</div><div class="lbl">Ready to Publish</div></div>
-  <div class="stat stat-click" role="button" tabindex="0" title="Products with nothing missing and nothing wrong. Click to show only them." onclick="statClick('complete')" onkeydown="if(event.key==='Enter')statClick('complete')"><div class="num" id="statAvgCompletion">0</div><div class="lbl">Nothing Missing</div></div>
+  <div class="stat stat-click" role="button" tabindex="0" title="Complete = every column filled except Assigned To, Review Status and Internal Notes. Click to show only them." onclick="statClick('complete')" onkeydown="if(event.key==='Enter')statClick('complete')"><div class="num" id="statAvgCompletion">0</div><div class="lbl">Complete</div></div>
 
 </div>
 <div class="search-bar">
@@ -1063,6 +1073,7 @@ applyPhoneLayout(computePhoneLayout());
     <select id="fStatus" onchange="applyFilters()">
       <option value="">All</option>
       <option value="Incomplete">Incomplete</option>
+      <option value="Complete">Complete</option>
       <option value="Ready for Review">Ready for Review</option>
       <option value="Needs Review">Needs Review</option>
       <option value="Ready">Ready</option>
@@ -1256,7 +1267,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.15.4';
+const APP_VERSION = '2026.12.15.5';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -2774,7 +2785,7 @@ function isFieldInvalid(f, value){
 }
 /* A very short phrase saying what's missing or wrong with a product ("" when nothing) */
 const ISSUE_NAMES = { "Product Name EN":"English name", "Product Name AR":"Arabic name", "SKU":"SKU", "Main Category":"category",
-  "Description EN":"English description", "Description AR":"Arabic description", "Regular Price":"price", "Stock Status":"stock status" };
+  "Description EN":"English description", "Description AR":"Arabic description", "Regular Price":"price", "Stock Status":"stock status", "Barcode / EAN / UPC":"barcode", "Sub-Subcategory":"3rd-level subcategory" };
 function issueName(n){ return ISSUE_NAMES[n] || n.toLowerCase(); }
 function rowIssueText(row, dupeInfo){
   if(!rowHasAnyValue(row)) return '';
@@ -2796,6 +2807,16 @@ function rowIssueText(row, dupeInfo){
   return parts.join(' · ');
 }
 function statusLabel(st){ return st === 'Incomplete' ? 'Needs fixing' : st; }
+function rowLine(row, dupeInfo){
+  if(!rowHasAnyValue(row)) return { text:'', cls:'' };
+  const issue = rowIssueText(row, dupeInfo);
+  if(issue) return { text: issue, cls:'' };
+  const empty = rowEmptyColumns(row);
+  if(!empty.length) return { text:'✓ Complete', cls:'ok' };
+  return { text: 'Still empty: ' + empty.join(', '), cls:'todo' };
+}
+function noteOf(row){ return (row.values[IDX["Internal Notes"]] || '').toString().trim(); }
+function noteMarkHTML(row){ const n = noteOf(row); return n ? `<span class="note-mark" title="Internal note: ${escHtml(n)}" onclick="event.stopPropagation(); showToast('Note: ' + ${escHtml(JSON.stringify(n))})">📝</span>` : ''; }
 function rowNeedsFixing(row, dupeInfo){ return rowMissingRequired(row) || rowHasInvalid(row) || rowHasDupe(row, dupeInfo); }
 function rowHasInvalid(row){
   return flatFields.some((f,i)=> isFieldInvalid(f, row.values[i]));
@@ -2812,11 +2833,27 @@ function rowCompletionPct(row){
   const filled = CORE_IDX.filter(i => { const v = row.values[i]; return v && v.toString().trim() !== ""; }).length;
   return Math.round((filled / CORE_IDX.length) * 100);
 }
+/* "Complete" = every column filled except Assigned To, Review Status and Internal Notes
+   (and except the optional Item 2 / Item 3 dimensions and fields that don't apply to the category) */
+const COMPLETE_SKIP = new Set(["Assigned To", "Review Status", "Internal Notes"]);
+function rowEmptyColumns(row){
+  const cat = row.values[IDX["Main Category"]], out = [];
+  flatFields.forEach((f, i) => {
+    if(COMPLETE_SKIP.has(f.name) || f.extraItem || isNotApplicable(cat, f.name)) return;
+    const v = row.values[i];
+    if(!v || !v.toString().trim()) out.push(f.name === "Product Image" ? "photo" : issueName(f.name));
+  });
+  return out;
+}
+let _dupeCache = null;
+function dupesNow(){ if(!_dupeCache){ _dupeCache = getDupeSets(); queueMicrotask(() => { _dupeCache = null; }); } return _dupeCache; }
+function rowIsComplete(row){ return rowHasAnyValue(row) && !rowMissingRequired(row) && !rowHasInvalid(row) && !rowHasDupe(row, dupesNow()) && rowEmptyColumns(row).length === 0; }
 function computeStatus(row){
   if(rowMissingRequired(row) || rowHasInvalid(row)) return 'Incomplete';
   const rs = row.values[IDX["Review Status"]];
   if(rs === 'Published') return 'Published';
   if(rs === 'Approved') return 'Ready';
+  if(rowIsComplete(row)) return 'Complete';
   if(rs === 'In Review') return 'Needs Review';
   return 'Ready for Review';
 }
@@ -2825,6 +2862,7 @@ function statusClass(status){
   if(status==='Needs Review' || status==='Ready for Review') return 'status-review';
   if(status==='Ready') return 'status-ready';
   if(status==='Published') return 'status-published';
+  if(status==='Complete') return 'status-complete';
   return '';
 }
 function rowMissingArabic(row){
@@ -5104,7 +5142,8 @@ function buildRowTr(row, rIdx, dupeInfo){
       tr.appendChild(td);
     });
     { const nameTd = tr.children[IDX["Product Name EN"] + 1];      // what's missing, written under the product name
-      if(nameTd){ const d = document.createElement('div'); d.className = 'row-issue'; d.textContent = issue; d.title = issue; nameTd.appendChild(d); } }
+      if(nameTd){ const ln = rowLine(row, dupeInfo); const d = document.createElement('div'); d.className = 'row-issue ' + ln.cls; d.textContent = ln.text; d.title = ln.text; nameTd.appendChild(d);
+        const note = noteOf(row), n = document.createElement('div'); n.className = 'row-note'; n.textContent = note ? '📝 ' + note : ''; n.title = note ? 'Internal note: ' + note : ''; nameTd.appendChild(n); } }
     return markXiCells(tr);
 }
 /* ---- Phone cards ---- */
@@ -5137,8 +5176,9 @@ function buildCard(row, status, pct, rowStarted, sel, placed, sold, issue){
         <div class="mcard-meta">
           ${rowStarted ? `<span class="mcard-status ${statusClass(status)}">${statusLabel(status)}</span>` : ``}
           ${price ? `<span class="mcard-price">$${escHtml(price)}</span>` : ``}
+          ${noteMarkHTML(row)}
         </div>
-        ${rowStarted ? `<div class="mcard-issue${issue ? '' : ' ok'}">${issue ? escHtml(issue) : '✓ Nothing missing'}</div>` : ``}
+        ${rowStarted && issue && issue.text ? `<div class="mcard-issue ${issue.cls}">${escHtml(issue.text)}</div>` : ``}
       </div>
       <div class="mcard-actions" onclick="event.stopPropagation()">
         ${placed ? `<div class="mcard-move mcard-move-ud">
@@ -5185,9 +5225,9 @@ function renderBody(){
 
    {   // ---- phone card: reused when nothing on it changed, so moving/deleting is instant
     const sold = isSold(row), sel = selectedRowIds.has(row.id), placed = isPlaced(row) && !sold;
-    const sig = [row.values[IDX["Product Name EN"]], row.values[IDX["SKU"]], row.values[IDX["Main Category"]], row.values[IDX["Regular Price"]], row.values[IDX["Product Image"]], status, issue, sel, placed, sold, rowStarted, !!copiedRowValues, rows[0] === row].join('\u0001');
+    const sig = [row.values[IDX["Product Name EN"]], row.values[IDX["SKU"]], row.values[IDX["Main Category"]], row.values[IDX["Regular Price"]], row.values[IDX["Product Image"]], status, issue, rowLine(row, dupeInfo).text, noteOf(row), sel, placed, sold, rowStarted, !!copiedRowValues, rows[0] === row].join('\u0001');
     let c = cardCache.get(row.id);
-    if(!c || c.sig !== sig){ c = { el: buildCard(row, status, pct, rowStarted, sel, placed, sold, issue), sig }; cardCache.set(row.id, c); }
+    if(!c || c.sig !== sig){ c = { el: buildCard(row, status, pct, rowStarted, sel, placed, sold, rowLine(row, dupeInfo)), sig }; cardCache.set(row.id, c); }
     const card = c.el;
     card.dataset.rowIndex = rIdx;
     const pi = card.querySelector('.pos-input');
@@ -5317,7 +5357,10 @@ function refreshRowIndicators(rIdx, dupeInfo){
     const dot = tr.querySelector('.status-dot');
     const issue = rowIssueText(row, dupeInfo);
     if(dot){ dot.className = 'status-dot ' + statusClass(status); dot.title = statusLabel(status) + (issue ? ': ' + issue : ''); }
-    const iss = tr.querySelector('.row-issue'); if(iss && iss.textContent !== issue){ iss.textContent = issue; iss.title = issue; }
+    const iss = tr.querySelector('.row-issue');
+    if(iss){ const ln = rowLine(row, dupeInfo); if(iss.textContent !== ln.text){ iss.textContent = ln.text; iss.title = ln.text; } iss.className = 'row-issue ' + ln.cls; }
+    const rn = tr.querySelector('.row-note');
+    if(rn){ const note = noteOf(row), t = note ? '📝 ' + note : ''; if(rn.textContent !== t){ rn.textContent = t; rn.title = note ? 'Internal note: ' + note : ''; } }
     flatFields.forEach((f, cIdx) => {
       if(f.type === 'image') return;
       const td = tr.children[cIdx+1];
@@ -5373,7 +5416,7 @@ function updateStats(){
   document.getElementById('statInvalid').textContent = P.filter(rowHasInvalid).length;
   document.getElementById('statNoImage').textContent = P.filter(r=>!rowHasImage(r)).length;
   document.getElementById('statReady').textContent = P.filter(r=>{ const s=computeStatus(r); return s==='Ready'||s==='Published'; }).length;
-  document.getElementById('statAvgCompletion').textContent = P.length - needFix;
+  document.getElementById('statAvgCompletion').textContent = P.filter(rowIsComplete).length;
 
   const incomplete = P.filter(r=>computeStatus(r)==='Incomplete').length;
   const awaitingReview = P.filter(r=>computeStatus(r)==='Needs Review' || computeStatus(r)==='Ready for Review').length;
@@ -5459,7 +5502,7 @@ function buildFilterPass(){
     if(show && activeViewExtra==='ready') { const s=computeStatus(row); show = (s==='Ready'||s==='Published'); }
     if(show && activeViewExtra==='review') { const s=computeStatus(row); show = (s==='Needs Review'||s==='Ready for Review'); }
     if(show && activeViewExtra==='issues') show = rowHasAnyValue(row) && rowNeedsFixing(row, dupeInfo);
-    if(show && activeViewExtra==='complete') show = rowHasAnyValue(row) && !rowNeedsFixing(row, dupeInfo);
+    if(show && activeViewExtra==='complete') show = rowIsComplete(row);
     return show;
   };
   return pass;
@@ -5543,7 +5586,7 @@ const STAT_INFO = {
   incomplete:[null,             'Showing only incomplete products: a required field (*) is empty or a value is in the wrong format'],
   review:    [null,             'Showing only products awaiting review: complete, but not approved yet'],
   issues:    ['statFilled',     'Showing only products that need fixing (what is missing is written on each one)'],
-  complete:  ['statAvgCompletion', 'Showing only products with nothing missing'],
+  complete:  ['statAvgCompletion', 'Showing only complete products (every column filled except Assigned To, Review Status and Internal Notes)'],
 };
 let activeStat = null;
 function statClick(kind){
