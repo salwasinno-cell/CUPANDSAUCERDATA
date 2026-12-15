@@ -974,7 +974,7 @@ body{background:#F6F3EE;}
 .nb-btn:disabled{opacity:.45;cursor:default;}
 .nb-add{height:44px;padding:0 20px;border-radius:8px;border:0;background:#C9A86A;color:#1C1B19;font-size:13.5px;font-weight:600;}
 .nb-add:hover{background:#D8B97C;}
-.nb-user{width:36px;height:36px;border-radius:50%;background:#3A3733;color:#E8DCC4;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;cursor:pointer;flex:none;}
+.nb-user{padding:0;border:0;width:36px;height:36px;border-radius:50%;background:#3A3733;color:#E8DCC4;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;cursor:pointer;flex:none;}
 .nb-menu{min-width:270px;max-height:calc(100vh - 90px);overflow-y:auto;}
 .nb-menu-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 14px;font-size:12.5px;color:var(--ink-soft);}
 .nb-menu-row .nb-sort{border:1px solid var(--hairline-strong);color:var(--ink);background:#fff;padding:6px 26px 6px 10px;font-size:12.5px;border-radius:6px;}
@@ -1160,11 +1160,11 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot">Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name"><br><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.11</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot">Working as <input id="currentUserInput" class="user-input" type="text" placeholder="Your name"><br><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.12</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
-      <span class="nb-user" id="nbUser" title="Working as">?</span>
+      <button type="button" class="nb-user" id="nbUser" title="Working as" aria-label="Your name">?</button>
     </div>
   </div>
 </div>
@@ -1449,7 +1449,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.11';
+const APP_VERSION = '2026.12.16.12';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -6698,7 +6698,7 @@ const userInput = document.getElementById('currentUserInput');
 userInput.value = currentUser;
 function syncUserBadge(){ const b = document.getElementById('nbUser'); if(!b) return; b.textContent = (currentUser || '?').trim().charAt(0).toUpperCase() || '?'; b.title = currentUser ? 'Working as ' + currentUser : 'Set your name in More ▾'; }
 syncUserBadge();
-document.getElementById('nbUser').addEventListener('click', e => { const mb = document.querySelector('.nb-actions .more-btn'); if(mb) mb.click(); setTimeout(() => userInput.focus(), 30); });
+document.getElementById('nbUser').addEventListener('click', e => { e.stopPropagation(); const mb = document.querySelector('.nb-actions .more-btn'); if(mb) mb.click(); setTimeout(() => userInput.focus(), 30); });
 userInput.addEventListener('change', ()=>{
   currentUser = userInput.value.trim();
   syncUserBadge();
