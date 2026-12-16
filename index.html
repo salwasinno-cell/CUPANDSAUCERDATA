@@ -1178,7 +1178,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.17</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.18</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1474,7 +1474,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.17';
+const APP_VERSION = '2026.12.16.18';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -2319,6 +2319,7 @@ async function fetchAllData(){
   lastServerConfig = cfgRow && cfgRow.data ? JSON.parse(JSON.stringify(cfgRow.data)) : null;
   applyConfig(cfgRow && cfgRow.data);
   renameSubcatInProducts();
+  soldOutStockFix();
   healOptionLists();
   // the "Restore missing options" message no longer pops up by itself (removed on request)
 
@@ -3877,9 +3878,22 @@ function setSoldOut(ids, on){
   const label = list.length === 1 ? `${on ? 'Marked as Sold Out' : 'Back on sale'}: ${nameOf(list[0])}` : `${on ? 'Marked as Sold Out' : 'Put back on sale'}: ${list.length} products`;
   mutateWithHistory(label, ()=>{
     // stays exactly where it is, keeps its number — only the row turns red
-    list.forEach(r => { r.values[SOLD_IDX] = on ? '1' : ''; stampEdit(r); });
+    // and its Stock Status follows: Out of Stock while sold out; back to what it was when put back on sale
+    const si = IDX["Stock Status"];
+    list.forEach(r => {
+      if(on){
+        const prev = (r.values[si] || '').toString().trim();
+        r.values[SOLD_IDX] = '1|' + (prev === 'Out of Stock' ? '' : prev);
+        r.values[si] = 'Out of Stock';
+      } else {
+        const prev = (String(r.values[SOLD_IDX] || '').split('|')[1] || '').trim();
+        r.values[SOLD_IDX] = '';
+        if((r.values[si] || '') === 'Out of Stock' && prev) r.values[si] = prev;
+      }
+      stampEdit(r);
+    });
   });
-  if(on) showToast(list.length === 1 ? `Marked Sold Out — it keeps its place and number, row in red` : `${list.length} products marked Sold Out`, { label:'Undo', fn: undo });
+  if(on) showToast(list.length === 1 ? `Marked Sold Out — Stock Status set to Out of Stock` : `${list.length} products marked Sold Out`, { label:'Undo', fn: undo });
   else showToast(list.length === 1 ? `Back on sale` : `${list.length} products are back on sale`, { label:'Undo', fn: undo });
   return list.length;
 }
@@ -4454,6 +4468,18 @@ function renameSubcatInLists(fromVersion){
       delete SUBSUBCATS[k];
     });
   }catch(e){ console.error('renameSubcatInLists', e); }
+}
+function soldOutStockFix(){
+  try{
+    const si = IDX["Stock Status"]; if(si === undefined) return;
+    const snap = cloneRows(); let n = 0;
+    rows.forEach(r => {
+      if(!isSold(r) || (r.values[si] || '') === 'Out of Stock') return;
+      const prev = (r.values[si] || '').toString().trim();
+      r.values[SOLD_IDX] = '1|' + prev; r.values[si] = 'Out of Stock'; stampEdit(r); n++;
+    });
+    if(n){ syncRowsDiff(snap, rows); logActivity(`Stock Status set to Out of Stock on ${n} sold-out product(s)`); }
+  }catch(e){ console.error('soldOutStockFix', e); }
 }
 function renameSubcatInProducts(){
   try{
