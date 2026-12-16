@@ -1189,7 +1189,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.27</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.28</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1486,7 +1486,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.27';
+const APP_VERSION = '2026.12.16.28';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -3091,28 +3091,33 @@ const NA_GROUPS = {
   dims:     { idx: () => DNA_IDX, fields: DIM_FIELDS, label: 'Dimensions' },
 };
 const NA_GROUP_OF = {}; Object.entries(NA_GROUPS).forEach(([g, d]) => d.fields.forEach(n => { NA_GROUP_OF[n] = g; }));
+/* the dimensions have ONE N/A button for all of them, on the first dimension that applies */
+function firstDimFor(row){ const cat = row.values[IDX["Main Category"]]; return DIM_FIELDS.find(n => IDX[n] !== undefined && !isNotApplicable(cat, n)) || DIM_FIELDS[0]; }
+function naChipHere(row, fname){ const g = NA_GROUP_OF[fname]; return g !== 'dims' || fname === firstDimFor(row); }
 function naOn(row, g){ const v = row && row.values ? row.values[NA_GROUPS[g].idx()] : ''; return !!(v && String(v).trim()); }
 function personsNotNeeded(row){ return naOn(row, 'persons'); }
 function naHTML(g, on, inline){
-  return `<button type="button" class="pna-btn${inline ? ' inline' : ''}${on ? ' on' : ''}" data-g="${g}" aria-pressed="${on}">N/A</button>`;
+  return `<button type="button" class="pna-btn${inline ? ' inline' : ''}${on ? ' on' : ''}" data-g="${g}" aria-pressed="${on}">${g === 'dims' ? 'N/A all' : 'N/A'}</button>`;
 }
 function paintNA(holder, row, g){
   const on = naOn(row, g), b = holder.querySelector('.pna-btn[data-g="' + g + '"]'), input = holder.querySelector('input, textarea');
   if(b){ b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
-    b.title = on ? `${NA_GROUPS[g].label}: marked not needed for this product — click to need it again` : `${NA_GROUPS[g].label} not needed for this product (it can still be Complete)`; }
+    b.title = on ? `${NA_GROUPS[g].label}: marked not needed for this product — click to need ${g === 'dims' ? 'them' : 'it'} again` : (g === 'dims' ? 'No dimensions for this product — marks all the dimensions not needed (it can still be Complete)' : `${NA_GROUPS[g].label} not needed for this product (it can still be Complete)`); }
   holder.classList.toggle('na', on);
   if(input){ if(input.dataset.ph === undefined) input.dataset.ph = input.placeholder || ''; input.placeholder = on ? (g === 'dims' ? '—' : 'Not needed') : input.dataset.ph; }
 }
 function wireNA(holder, row, g, after){
   const b = holder.querySelector('.pna-btn[data-g="' + g + '"]');
+  holder.dataset.nag = g;
   paintNA(holder, row, g);
+  if(!b) return;
   b.addEventListener('mousedown', e => e.preventDefault());
   b.addEventListener('click', e => {
     e.stopPropagation();
     setNA(row, g, !naOn(row, g), after);
     // every box of the same group on this row / in this form follows (e.g. all the dimensions)
     const scope = holder.closest('tr') || holder.closest('#focusedContent') || document;
-    scope.querySelectorAll('.pna-btn[data-g="' + g + '"]').forEach(x => { const h = x.closest('.pna-wrap, .pna-host, .focused-field'); if(h) paintNA(h, row, g); });
+    scope.querySelectorAll('[data-nag="' + g + '"]').forEach(h => paintNA(h, row, g));
   });
 }
 function setNA(row, g, on, after){
@@ -3847,8 +3852,8 @@ const FIELD_WIDTHS = {
   "Product Name EN":230, "Product Name AR":230, "SKU":170, "Barcode / EAN / UPC":170, "Brand":160,
   "Main Category":200, "Subcategory":210, "Sub-Subcategory":210, "Collection":200, "Description EN":320, "Description AR":320,
   "Color":165, "Rim":130, "Material":185, "Pieces Number":120, "Suitable For / Persons":130,
-  "Included Pieces":230, "Care Instructions":230, "Width":156, "Length":156, "Height":156, "Depth":156,
-  "Diameter":156, "Capacity":166, "Regular Price":130, "Stock Status":165, "Assigned To":175,
+  "Included Pieces":230, "Care Instructions":230, "Width":170, "Length":120, "Height":120, "Depth":120,
+  "Diameter":140, "Capacity":140, "Regular Price":130, "Stock Status":165, "Assigned To":175,
   "Review Status":165, "Internal Notes":240,
   "Item 1 Name":170, "Item 2 Name":170, "Item 2 Width":125, "Item 2 Length":125, "Item 2 Height":125, "Item 2 Depth":125, "Item 2 Diameter":130, "Item 2 Capacity":135, "Item 3 Name":170, "Item 3 Width":125, "Item 3 Length":125, "Item 3 Height":125, "Item 3 Depth":125, "Item 3 Diameter":130, "Item 3 Capacity":135
 };
@@ -5447,16 +5452,17 @@ function buildRowTr(row, rIdx, dupeInfo){
       const naG = !disabled && NA_GROUP_OF[f.name] && !f.extraItem ? NA_GROUP_OF[f.name] : null;
       if(naG){
         const after = () => { const i = rows.indexOf(row); if(i > -1) refreshRowIndicators(i, getDupeSets()); };
+        const chip = naChipHere(row, f.name);
         if(el.classList.contains('combo') && cellContent !== el){
           // dropdown box: the chip sits just before its arrow
           const arrow = cellContent.querySelector('.combo-arrow');
           const t = document.createElement('div'); t.innerHTML = naHTML(naG, naOn(row, naG));
-          cellContent.insertBefore(t.firstElementChild, arrow || null);
+          if(chip) cellContent.insertBefore(t.firstElementChild, arrow || null);
           cellContent.classList.add('pna-host');
           wireNA(cellContent, row, naG, after);
         } else {
           const w = document.createElement('div'); w.className = 'pna-wrap';
-          w.appendChild(cellContent); w.insertAdjacentHTML('beforeend', naHTML(naG, naOn(row, naG)));
+          w.appendChild(cellContent); if(chip) w.insertAdjacentHTML('beforeend', naHTML(naG, naOn(row, naG)));
           wireNA(w, row, naG, after);
           cellContent = w;
         }
@@ -6745,7 +6751,7 @@ function buildFocusedField(f, row, cIdx){
   }
   if(!disabled && NA_GROUP_OF[f.name] && !f.extraItem){
     const g = NA_GROUP_OF[f.name];
-    wrap.insertAdjacentHTML('beforeend', naHTML(g, naOn(row, g), true));
+    if(naChipHere(row, f.name)) wrap.insertAdjacentHTML('beforeend', naHTML(g, naOn(row, g), true));
     wireNA(wrap, row, g, () => { refreshFocusedHeader(); const i = rows.indexOf(row); if(i > -1) refreshRowIndicators(i, getDupeSets()); });
   }
   if(!disabled && f.rtl && !NO_TRANSLATE_BTN.includes(f.name)){
