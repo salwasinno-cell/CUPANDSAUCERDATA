@@ -349,7 +349,8 @@
   .pna-wrap > :first-child{flex:1 1 auto;min-width:0;}
   .pna-btn{flex:none;margin:0 6px 0 4px;height:22px;min-height:0;padding:0 8px;border-radius:11px;border:1px solid var(--hairline-strong);background:var(--white);color:var(--ink-soft);font-size:10.5px;font-weight:600;letter-spacing:.04em;line-height:1;cursor:pointer;}
   .pna-btn:hover{border-color:var(--brass);color:var(--ink);}
-  .pna-btn.on{background:#1C1B19;border-color:#1C1B19;color:#F4EFE6;}
+  .pna-btn.on{background:var(--white);border-color:var(--ink);color:var(--ink);}
+  .pna-btn.on::before{content:"✓ ";}
   .pna-btn.inline{height:30px;padding:0 12px;border-radius:15px;margin-left:10px;vertical-align:middle;font-size:11.5px;}
   .pna-wrap.na, .pna-wrap.na .cell, .pna-wrap.na .unit-suffix{background:#F3F0EA !important;}
   .pna-wrap.na .cell{color:var(--ink-soft);}
@@ -1188,7 +1189,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.26</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.27</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1485,7 +1486,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.26';
+const APP_VERSION = '2026.12.16.27';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
