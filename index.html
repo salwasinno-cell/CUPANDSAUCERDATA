@@ -1183,7 +1183,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.20</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.21</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1479,7 +1479,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.20';
+const APP_VERSION = '2026.12.16.21';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -6270,6 +6270,16 @@ function renderManageModal(){
     body.appendChild(card);
   });
 }
+/* A list item removed with × in Manage Lists stays removed — even when products still use it
+   (otherwise the tool would add it back from those products the next time it opens). */
+const CHIP_FIELD = { Subcategories:"Subcategory", Materials:"Material", Collections:"Collection", Brands:"Brand", Colors:"Color" };
+function chipRemembered(label, v, removed){
+  const fname = CHIP_FIELD[label]; if(!fname) return;
+  const k = '__removed__' + fname;
+  customOptions[k] = customOptions[k] || [];
+  if(removed){ if(!hasOpt(customOptions[k], v)) customOptions[k].push(v); }
+  else spliceCI(customOptions[k], v);
+}
 function buildChipGroup(label, arr, singular, hideLabel){
   const group = document.createElement('div'); group.className='chip-group';
   const lbl = document.createElement('label'); lbl.textContent=label;
@@ -6278,7 +6288,7 @@ function buildChipGroup(label, arr, singular, hideLabel){
     const chip = document.createElement('span'); chip.className='chip';
     chip.textContent = val;
     const x = document.createElement('button'); x.textContent='×'; x.className='chip-x';
-    x.onclick = ()=>{ arr.splice(i,1); renderManageModal(); onListsChanged(); };
+    x.onclick = ()=>{ arr.splice(i,1); chipRemembered(label, val, true); renderManageModal(); onListsChanged(); };
     chip.appendChild(x);
     chipsWrap.appendChild(chip);
   });
@@ -6288,7 +6298,7 @@ function buildChipGroup(label, arr, singular, hideLabel){
     if(e.key==='Enter'){
       e.preventDefault();
       const v = input.value.trim();
-      if(v && !arr.some(x=>x.toLowerCase()===v.toLowerCase())){ arr.push(v); renderManageModal(); onListsChanged(); }
+      if(v && !arr.some(x=>x.toLowerCase()===v.toLowerCase())){ arr.push(v); chipRemembered(label, v, false); renderManageModal(); onListsChanged(); }
       input.value='';
     }
   });
