@@ -1183,7 +1183,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.22</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.23</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1479,7 +1479,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.22';
+const APP_VERSION = '2026.12.16.23';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -3074,6 +3074,7 @@ function rowCompletionPct(row){
 const COMPLETE_SKIP = new Set(["Assigned To", "Review Status", "Internal Notes", "Collection", "Rim", "Care Instructions", "Brand"]);   // may stay empty
 const DIM_FIELDS = ["Width", "Length", "Height", "Depth", "Diameter", "Capacity"];                       // at least one is enough
 const PERSONS_FIELD = "Suitable For / Persons";
+const NO_TRANSLATE_BTN = ["Product Name AR", "Description AR"];   // auto-translate buttons removed on request
 function personsNotNeeded(row){ const v = row && row.values ? row.values[PNA_IDX] : ''; return !!(v && String(v).trim()); }
 function personsNAHTML(on, inline){
   return `<button type="button" class="pna-btn${inline ? ' inline' : ''}${on ? ' on' : ''}" aria-pressed="${on}" title="${on ? 'Marked not needed for this product — click to need it again' : 'Not needed for this product (it can still be Complete)'}">N/A</button>`;
@@ -5386,7 +5387,7 @@ function buildRowTr(row, rIdx, dupeInfo){
           wrap.appendChild(unitSpan);
           cellContent = wrap;
         }
-      } else if(!disabled && f.rtl && f.name !== "Product Name AR"){   // no translate button on the Arabic name
+      } else if(!disabled && f.rtl && !NO_TRANSLATE_BTN.includes(f.name)){   // no translate button on the Arabic name / description
         const wrap = document.createElement('div'); wrap.className = 'translate-wrap';
         wrap.appendChild(el);
         const tBtn = document.createElement('button');
@@ -6699,7 +6700,7 @@ function buildFocusedField(f, row, cIdx){
     wrap.insertAdjacentHTML('beforeend', personsNAHTML(personsNotNeeded(row), true));
     wirePersonsNA(wrap, row, () => { refreshFocusedHeader(); const i = rows.indexOf(row); if(i > -1) refreshRowIndicators(i, getDupeSets()); });
   }
-  if(!disabled && f.rtl && f.name !== "Product Name AR"){
+  if(!disabled && f.rtl && !NO_TRANSLATE_BTN.includes(f.name)){
     const sourceFieldName = f.name.replace(' AR', ' EN');
     const tBtn = document.createElement('button');
     tBtn.type = 'button'; tBtn.className = 'f-translate-btn';
