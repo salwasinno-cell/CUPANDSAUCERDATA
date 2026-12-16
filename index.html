@@ -1178,7 +1178,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.18</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.19</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1474,7 +1474,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.18';
+const APP_VERSION = '2026.12.16.19';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -5372,7 +5372,7 @@ function buildRowTr(row, rIdx, dupeInfo){
           wrap.appendChild(unitSpan);
           cellContent = wrap;
         }
-      } else if(!disabled && f.rtl){
+      } else if(!disabled && f.rtl && f.name !== "Product Name AR"){   // no translate button on the Arabic name
         const wrap = document.createElement('div'); wrap.className = 'translate-wrap';
         wrap.appendChild(el);
         const tBtn = document.createElement('button');
@@ -6653,7 +6653,7 @@ function buildFocusedField(f, row, cIdx){
     wrap.insertAdjacentHTML('beforeend', personsNAHTML(personsNotNeeded(row), true));
     wirePersonsNA(wrap, row, () => { refreshFocusedHeader(); const i = rows.indexOf(row); if(i > -1) refreshRowIndicators(i, getDupeSets()); });
   }
-  if(!disabled && f.rtl){
+  if(!disabled && f.rtl && f.name !== "Product Name AR"){
     const sourceFieldName = f.name.replace(' AR', ' EN');
     const tBtn = document.createElement('button');
     tBtn.type = 'button'; tBtn.className = 'f-translate-btn';
