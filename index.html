@@ -214,6 +214,8 @@
   .view-pill.sold-pill.active{background:#7A3B2E;border-color:#7A3B2E;color:#F6EDE4;}
   .sold-count{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:10px;background:rgba(122,59,46,0.12);font-size:10.5px;text-align:center;}
   .view-pill.sold-pill.active .sold-count{background:rgba(255,255,255,0.2);}
+  .view-pill .pill-count{background:rgba(28,27,25,0.08);color:inherit;}
+  .view-pill.active .pill-count{background:rgba(255,255,255,0.2);}
   .sold-note{display:none;margin:0 32px 10px;padding:8px 14px;border-radius:4px;background:#F6EDE4;border:1px solid #E2CDBB;color:#7A3B2E;font-size:12.5px;}
   body.sold-mode .sold-note{display:block;}
   .pos-num.sold-num{color:#7A3B2E;font-weight:600;}
@@ -1183,7 +1185,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.23</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.24</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1215,8 +1217,8 @@ applyPhoneLayout(computePhoneLayout());
 </div>
 <div class="views-row" id="viewsRow">
   <button class="view-pill active" data-view="all" onclick="applyView('all')">All products</button>
-  <button class="view-pill" data-view="recent" onclick="applyView('recent')" title="Products added in the last 7 days">Recently added</button>
-  <button class="view-pill" data-view="noimage" onclick="applyView('noimage')">Missing photos</button>
+  <button class="view-pill" data-view="recent" onclick="applyView('recent')" title="Products added in the last 7 days">Recently added <span class="sold-count pill-count" id="recentCount">0</span></button>
+  <button class="view-pill" data-view="noimage" onclick="applyView('noimage')">Missing photos <span class="sold-count pill-count" id="noImgCount">0</span></button>
   <button class="view-pill sold-pill" data-view="sold" onclick="applyView('sold')" title="Show only the products marked Sold Out">Sold out <span class="sold-count" id="soldCount">0</span></button>
   <button class="view-pill" type="button" onclick="toggleFiltersPanel()">Category &amp; filters ▾</button>
   <span class="vr-spacer"></span>
@@ -1479,7 +1481,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.23';
+const APP_VERSION = '2026.12.16.24';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -5730,7 +5732,10 @@ function updateStats(){
   document.getElementById('statIncomplete').textContent = P.filter(rowMissingRequired).length;
   document.getElementById('statDupes').textContent = P.filter(r=>rowHasDupe(r, dupeInfo)).length;
   document.getElementById('statInvalid').textContent = P.filter(rowHasInvalid).length;
-  document.getElementById('statNoImage').textContent = P.filter(r=>!rowHasImage(r)).length;
+  const noImg = P.filter(r=>!rowHasImage(r)).length;
+  document.getElementById('statNoImage').textContent = noImg;
+  { const a = document.getElementById('noImgCount'); if(a) a.textContent = noImg;
+    const b = document.getElementById('recentCount'); if(b){ const wk = Date.now() - 7*24*3600*1000; b.textContent = P.filter(r => r.createdAt && r.createdAt >= wk).length; } }
   document.getElementById('statReady').textContent = P.filter(r=>{ const s=computeStatus(r); return s==='Ready'||s==='Published'; }).length;
   document.getElementById('statAvgCompletion').textContent = P.filter(rowIsComplete).length;
 
