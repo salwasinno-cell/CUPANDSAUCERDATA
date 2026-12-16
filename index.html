@@ -1189,7 +1189,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.28</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.29</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1223,7 +1223,7 @@ applyPhoneLayout(computePhoneLayout());
   <button class="view-pill active" data-view="all" onclick="applyView('all')">All products</button>
   <button class="view-pill" data-view="recent" onclick="applyView('recent')" title="Products added in the last 7 days">Recently added <span class="sold-count pill-count" id="recentCount">0</span></button>
   <button class="view-pill" data-view="noimage" onclick="applyView('noimage')">Missing photos <span class="sold-count pill-count" id="noImgCount">0</span></button>
-  <button class="view-pill" data-view="notcomplete" onclick="applyView('notcomplete')" title="Products that aren't Complete yet — something still missing or to fix">Incomplete <span class="sold-count pill-count" id="notCompleteCount">0</span></button>
+  <button class="view-pill" data-view="notcomplete" onclick="applyView('notcomplete')" title="Products that aren't Complete yet (not counting those missing only a photo — they're in Missing photos)">Incomplete <span class="sold-count pill-count" id="notCompleteCount">0</span></button>
   <button class="view-pill sold-pill" data-view="sold" onclick="applyView('sold')" title="Show only the products marked Sold Out">Sold out <span class="sold-count" id="soldCount">0</span></button>
   <button class="view-pill" type="button" onclick="toggleFiltersPanel()">Category &amp; filters ▾</button>
   <span class="vr-spacer"></span>
@@ -1486,7 +1486,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.28';
+const APP_VERSION = '2026.12.16.29';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -3148,6 +3148,13 @@ function subHasThirdLevel(row){
   if(!subs.length) return false;
   const keys = Object.keys(SUBSUBCATS || {});
   return subs.some(sub => { const k = keys.find(x => x.toLowerCase() === String(sub).toLowerCase()); return k && Array.isArray(SUBSUBCATS[k]) && SUBSUBCATS[k].length > 0; });
+}
+/* "Incomplete" section: not Complete — but not the ones whose only missing thing is the photo (those are in Missing photos) */
+function rowInIncomplete(row){
+  if(!rowHasAnyValue(row) || rowIsComplete(row)) return false;
+  if(rowMissingRequired(row) || rowHasInvalid(row) || rowHasDupe(row, dupesNow())) return true;
+  const empty = rowEmptyColumns(row);
+  return !(empty.length === 1 && empty[0] === 'photo');
 }
 function rowIsComplete(row){ return rowHasAnyValue(row) && !rowMissingRequired(row) && !rowHasInvalid(row) && !rowHasDupe(row, dupesNow()) && rowEmptyColumns(row).length === 0; }
 function computeStatus(row){
@@ -5783,7 +5790,7 @@ function updateStats(){
   document.getElementById('statReady').textContent = P.filter(r=>{ const s=computeStatus(r); return s==='Ready'||s==='Published'; }).length;
   const nComplete = P.filter(rowIsComplete).length;
   document.getElementById('statAvgCompletion').textContent = nComplete;
-  { const c = document.getElementById('notCompleteCount'); if(c) c.textContent = P.length - nComplete; }
+  { const c = document.getElementById('notCompleteCount'); if(c) c.textContent = P.filter(rowInIncomplete).length; }
 
   const incomplete = P.filter(r=>computeStatus(r)==='Incomplete').length;
   const awaitingReview = P.filter(r=>computeStatus(r)==='Needs Review' || computeStatus(r)==='Ready for Review').length;
@@ -5872,7 +5879,7 @@ function buildFilterPass(){
     if(show && activeViewExtra==='review') { const s=computeStatus(row); show = (s==='Needs Review'||s==='Ready for Review'); }
     if(show && activeViewExtra==='issues') show = rowHasAnyValue(row) && rowNeedsFixing(row, dupeInfo);
     if(show && activeViewExtra==='complete') show = rowIsComplete(row);
-    if(show && activeViewExtra==='notcomplete') show = rowHasAnyValue(row) && !rowIsComplete(row);
+    if(show && activeViewExtra==='notcomplete') show = rowInIncomplete(row);
     return show;
   };
   return pass;
