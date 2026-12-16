@@ -344,14 +344,17 @@
 
   .focused-content{flex:1;overflow-y:auto;padding:32px 40px;max-width:760px;}
   .focused-field{margin-bottom:20px;}
-  /* "N/A" chip inside the Suitable For / Persons box */
-  .pna-wrap{position:relative;}
-  .pna-wrap .cell{padding-right:50px !important;box-sizing:border-box;width:100%;}
-  .pna-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);height:22px;min-height:0;padding:0 8px;border-radius:11px;border:1px solid var(--hairline-strong);background:var(--white);color:var(--ink-soft);font-size:10.5px;font-weight:600;letter-spacing:.04em;line-height:1;cursor:pointer;}
+  /* "N/A" chip at the end of the box (Suitable for / persons, Material, Dimensions) */
+  .pna-wrap{display:flex;align-items:center;width:100%;min-width:0;}
+  .pna-wrap > :first-child{flex:1 1 auto;min-width:0;}
+  .pna-btn{flex:none;margin:0 6px 0 4px;height:22px;min-height:0;padding:0 8px;border-radius:11px;border:1px solid var(--hairline-strong);background:var(--white);color:var(--ink-soft);font-size:10.5px;font-weight:600;letter-spacing:.04em;line-height:1;cursor:pointer;}
   .pna-btn:hover{border-color:var(--brass);color:var(--ink);}
   .pna-btn.on{background:#1C1B19;border-color:#1C1B19;color:#F4EFE6;}
-  .pna-btn.inline{position:static;transform:none;height:30px;padding:0 12px;border-radius:15px;margin-left:10px;vertical-align:middle;font-size:11.5px;}
-  .pna-wrap.na .cell{color:var(--ink-soft);background:#F3F0EA !important;}
+  .pna-btn.inline{height:30px;padding:0 12px;border-radius:15px;margin-left:10px;vertical-align:middle;font-size:11.5px;}
+  .pna-wrap.na, .pna-wrap.na .cell, .pna-wrap.na .unit-suffix{background:#F3F0EA !important;}
+  .pna-wrap.na .cell{color:var(--ink-soft);}
+  .pna-host{align-items:center;}
+  .pna-host.na, .pna-host.na .cell{background:#F3F0EA !important;color:var(--ink-soft);}
   .pna-wrap input::-webkit-inner-spin-button, .pna-wrap input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
   .pna-wrap input[type=number]{-moz-appearance:textfield;appearance:textfield;}
   .focused-field label{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:0.6px;color:var(--ink-soft);margin-bottom:6px;}
@@ -1185,7 +1188,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.24</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.25</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1481,7 +1484,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.24';
+const APP_VERSION = '2026.12.16.25';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -1646,7 +1649,7 @@ flatFields.forEach((f,i)=> IDX[f.name]=i);
 /* How values are SAVED (database, backups): the original order, with fields added later at
    the end. On screen, a field can sit anywhere (Rim shows right after Color) — values are
    converted at the save/load boundary only, so existing products never shift. */
-const FIELDS_ADDED_LATER = ["Rim", "Sub-Subcategory", "Item 2 Name", "Item 2 Width", "Item 2 Length", "Item 2 Height", "Item 2 Depth", "Item 2 Diameter", "Item 2 Capacity", "Item 3 Name", "Item 3 Width", "Item 3 Length", "Item 3 Height", "Item 3 Depth", "Item 3 Diameter", "Item 3 Capacity", "Item 1 Name", "Sold Out", "Persons Not Needed"];
+const FIELDS_ADDED_LATER = ["Rim", "Sub-Subcategory", "Item 2 Name", "Item 2 Width", "Item 2 Length", "Item 2 Height", "Item 2 Depth", "Item 2 Diameter", "Item 2 Capacity", "Item 3 Name", "Item 3 Width", "Item 3 Length", "Item 3 Height", "Item 3 Depth", "Item 3 Diameter", "Item 3 Capacity", "Item 1 Name", "Sold Out", "Persons Not Needed", "Material Not Needed", "Dimensions Not Needed"];
 const STORE_FIELDS = flatFields.map(f => f.name).filter(n => !FIELDS_ADDED_LATER.includes(n)).concat(FIELDS_ADDED_LATER);
 const STORE_LEN = STORE_FIELDS.length;
 /* "Sold Out" is not a column: it's a hidden mark kept in one extra slot after all the fields.
@@ -1657,10 +1660,12 @@ const SOLD_FIELD = "Sold Out";
 const SOLD_IDX = flatFields.length;          // the hidden slot in each product's values
 const PNA_FIELD = "Persons Not Needed";      // hidden tick: "Suitable For / Persons" doesn't apply to this product
 const PNA_IDX = flatFields.length + 1;
-const VAL_LEN = flatFields.length + 2;
+const MNA_FIELD = "Material Not Needed", MNA_IDX = flatFields.length + 2;       // hidden tick: Material doesn't apply
+const DNA_FIELD = "Dimensions Not Needed", DNA_IDX = flatFields.length + 3;     // hidden tick: dimensions don't apply
+const VAL_LEN = flatFields.length + 4;
 const SOLD_BASE = 1000000;                   // sold-out products' saved positions start here, after the main list
-const D2S = flatFields.map(f => STORE_FIELDS.indexOf(f.name)).concat([STORE_FIELDS.indexOf(SOLD_FIELD), STORE_FIELDS.indexOf(PNA_FIELD)]);   // screen position → saved position
-const S2D = STORE_FIELDS.map(n => n === SOLD_FIELD ? SOLD_IDX : n === PNA_FIELD ? PNA_IDX : IDX[n]);                                 // saved position → screen position
+const D2S = flatFields.map(f => STORE_FIELDS.indexOf(f.name)).concat([SOLD_FIELD, PNA_FIELD, MNA_FIELD, DNA_FIELD].map(n => STORE_FIELDS.indexOf(n)));   // screen position → saved position
+const S2D = STORE_FIELDS.map(n => n === SOLD_FIELD ? SOLD_IDX : n === PNA_FIELD ? PNA_IDX : n === MNA_FIELD ? MNA_IDX : n === DNA_FIELD ? DNA_IDX : IDX[n]);                                 // saved position → screen position
 function isSold(r){ const v = r && r.values ? r.values[SOLD_IDX] : ''; return !!(v && String(v).trim()); }
 function toStoreVals(disp){ return S2D.map(d => (disp[d] === undefined || disp[d] === null) ? "" : disp[d]); }
 document.getElementById('fieldCountTop').textContent = flatFields.filter(f => !f.extraItem).length;
@@ -3077,33 +3082,53 @@ const COMPLETE_SKIP = new Set(["Assigned To", "Review Status", "Internal Notes",
 const DIM_FIELDS = ["Width", "Length", "Height", "Depth", "Diameter", "Capacity"];                       // at least one is enough
 const PERSONS_FIELD = "Suitable For / Persons";
 const NO_TRANSLATE_BTN = ["Product Name AR", "Description AR"];   // auto-translate buttons removed on request
-function personsNotNeeded(row){ const v = row && row.values ? row.values[PNA_IDX] : ''; return !!(v && String(v).trim()); }
-function personsNAHTML(on, inline){
-  return `<button type="button" class="pna-btn${inline ? ' inline' : ''}${on ? ' on' : ''}" aria-pressed="${on}" title="${on ? 'Marked not needed for this product — click to need it again' : 'Not needed for this product (it can still be Complete)'}">N/A</button>`;
+/* "N/A" chips: a field (or group of fields) that doesn't apply to this product — it can still be Complete */
+const NA_GROUPS = {
+  persons:  { idx: () => PNA_IDX, fields: [PERSONS_FIELD], label: 'Suitable for / persons' },
+  material: { idx: () => MNA_IDX, fields: ["Material"], label: 'Material' },
+  dims:     { idx: () => DNA_IDX, fields: DIM_FIELDS, label: 'Dimensions' },
+};
+const NA_GROUP_OF = {}; Object.entries(NA_GROUPS).forEach(([g, d]) => d.fields.forEach(n => { NA_GROUP_OF[n] = g; }));
+function naOn(row, g){ const v = row && row.values ? row.values[NA_GROUPS[g].idx()] : ''; return !!(v && String(v).trim()); }
+function personsNotNeeded(row){ return naOn(row, 'persons'); }
+function naHTML(g, on, inline){
+  return `<button type="button" class="pna-btn${inline ? ' inline' : ''}${on ? ' on' : ''}" data-g="${g}" aria-pressed="${on}">N/A</button>`;
 }
-function wirePersonsNA(holder, row, after){
-  const b = holder.querySelector('.pna-btn'), input = holder.querySelector('input, textarea');
-  const paint = on => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); holder.classList.toggle('na', on); if(input) input.placeholder = on ? 'Not needed' : '—';
-    b.title = on ? 'Marked not needed for this product — click to need it again' : 'Not needed for this product (it can still be Complete)'; };
-  paint(personsNotNeeded(row));
+function paintNA(holder, row, g){
+  const on = naOn(row, g), b = holder.querySelector('.pna-btn[data-g="' + g + '"]'), input = holder.querySelector('input, textarea');
+  if(b){ b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    b.title = on ? `${NA_GROUPS[g].label}: marked not needed for this product — click to need it again` : `${NA_GROUPS[g].label} not needed for this product (it can still be Complete)`; }
+  holder.classList.toggle('na', on);
+  if(input){ if(input.dataset.ph === undefined) input.dataset.ph = input.placeholder || ''; input.placeholder = on ? (g === 'dims' ? '—' : 'Not needed') : input.dataset.ph; }
+}
+function wireNA(holder, row, g, after){
+  const b = holder.querySelector('.pna-btn[data-g="' + g + '"]');
+  paintNA(holder, row, g);
   b.addEventListener('mousedown', e => e.preventDefault());
-  b.addEventListener('click', e => { e.stopPropagation(); const on = !personsNotNeeded(row); setPersonsNA(row, on, after); paint(on); });
+  b.addEventListener('click', e => {
+    e.stopPropagation();
+    setNA(row, g, !naOn(row, g), after);
+    // every box of the same group on this row / in this form follows (e.g. all the dimensions)
+    const scope = holder.closest('tr') || holder.closest('#focusedContent') || document;
+    scope.querySelectorAll('.pna-btn[data-g="' + g + '"]').forEach(x => { const h = x.closest('.pna-wrap, .pna-host, .focused-field'); if(h) paintNA(h, row, g); });
+  });
 }
-function setPersonsNA(row, on, after){
-  row.values[PNA_IDX] = on ? '1' : '';
+function setNA(row, g, on, after){
+  row.values[NA_GROUPS[g].idx()] = on ? '1' : '';
   stampEdit(row); liveSave(row);
-  logActivity(`${(row.values[IDX["Product Name EN"]] || 'Product').toString().trim()}: Suitable for / persons ${on ? 'marked not needed' : 'needed again'}`);
+  logActivity(`${(row.values[IDX["Product Name EN"]] || 'Product').toString().trim()}: ${NA_GROUPS[g].label} ${on ? 'marked not needed' : 'needed again'}`);
   if(after) after();
   updateStats();
 }
 function rowEmptyColumns(row){
   const cat = row.values[IDX["Main Category"]], out = [];
   const dims = DIM_FIELDS.filter(n => IDX[n] !== undefined && !isNotApplicable(cat, n));
-  if(dims.length && !dims.some(n => (row.values[IDX[n]] || '').toString().trim())) out.push('dimensions');
+  if(dims.length && !naOn(row, 'dims') && !dims.some(n => (row.values[IDX[n]] || '').toString().trim())) out.push('dimensions');
   flatFields.forEach((f, i) => {
     if(COMPLETE_SKIP.has(f.name) || f.extraItem || DIM_FIELDS.includes(f.name) || isNotApplicable(cat, f.name)) return;
     if(f.name === "Sub-Subcategory" && !subHasThirdLevel(row)) return;
-    if(f.name === PERSONS_FIELD && personsNotNeeded(row)) return;          // ticked "Not needed"   // only needed when its subcategory has 3rd-level options
+    if(f.name === PERSONS_FIELD && naOn(row, 'persons')) return;
+    if(f.name === "Material" && naOn(row, 'material')) return;          // ticked "Not needed"   // only needed when its subcategory has 3rd-level options
     const v = row.values[i];
     if(!v || !v.toString().trim()) out.push(f.name === "Product Image" ? "photo" : issueName(f.name));
   });
@@ -3820,8 +3845,8 @@ const FIELD_WIDTHS = {
   "Product Name EN":230, "Product Name AR":230, "SKU":170, "Barcode / EAN / UPC":170, "Brand":160,
   "Main Category":200, "Subcategory":210, "Sub-Subcategory":210, "Collection":200, "Description EN":320, "Description AR":320,
   "Color":165, "Rim":130, "Material":185, "Pieces Number":120, "Suitable For / Persons":130,
-  "Included Pieces":230, "Care Instructions":230, "Width":120, "Length":120, "Height":120, "Depth":120,
-  "Diameter":120, "Capacity":130, "Regular Price":130, "Stock Status":165, "Assigned To":175,
+  "Included Pieces":230, "Care Instructions":230, "Width":156, "Length":156, "Height":156, "Depth":156,
+  "Diameter":156, "Capacity":166, "Regular Price":130, "Stock Status":165, "Assigned To":175,
   "Review Status":165, "Internal Notes":240,
   "Item 1 Name":170, "Item 2 Name":170, "Item 2 Width":125, "Item 2 Length":125, "Item 2 Height":125, "Item 2 Depth":125, "Item 2 Diameter":130, "Item 2 Capacity":135, "Item 3 Name":170, "Item 3 Width":125, "Item 3 Length":125, "Item 3 Height":125, "Item 3 Depth":125, "Item 3 Diameter":130, "Item 3 Capacity":135
 };
@@ -5400,12 +5425,6 @@ function buildRowTr(row, rIdx, dupeInfo){
         bindInstantAction(tBtn, () => handleTranslateClick(tBtn, row, cIdx, sourceFieldName));
         wrap.appendChild(tBtn);
         cellContent = wrap;
-      } else if(!disabled && f.name === PERSONS_FIELD){
-        const wrap = document.createElement('div'); wrap.className = 'pna-wrap';
-        wrap.appendChild(el);
-        wrap.insertAdjacentHTML('beforeend', personsNAHTML(personsNotNeeded(row)));
-        wirePersonsNA(wrap, row, () => { const i = rows.indexOf(row); if(i > -1) refreshRowIndicators(i, getDupeSets()); });
-        cellContent = wrap;
       } else if(!disabled && f.name === "Description EN"){
         const wrap = document.createElement('div'); wrap.className = 'translate-wrap';
         wrap.appendChild(el);
@@ -5422,6 +5441,23 @@ function buildRowTr(row, rIdx, dupeInfo){
         const cw = makeCombo(el, el._comboOptions, el._comboEmpty);
         if(disabled) cw.classList.add('is-disabled');
         cellContent = cw;
+      }
+      const naG = !disabled && NA_GROUP_OF[f.name] && !f.extraItem ? NA_GROUP_OF[f.name] : null;
+      if(naG){
+        const after = () => { const i = rows.indexOf(row); if(i > -1) refreshRowIndicators(i, getDupeSets()); };
+        if(el.classList.contains('combo') && cellContent !== el){
+          // dropdown box: the chip sits just before its arrow
+          const arrow = cellContent.querySelector('.combo-arrow');
+          const t = document.createElement('div'); t.innerHTML = naHTML(naG, naOn(row, naG));
+          cellContent.insertBefore(t.firstElementChild, arrow || null);
+          cellContent.classList.add('pna-host');
+          wireNA(cellContent, row, naG, after);
+        } else {
+          const w = document.createElement('div'); w.className = 'pna-wrap';
+          w.appendChild(cellContent); w.insertAdjacentHTML('beforeend', naHTML(naG, naOn(row, naG)));
+          wireNA(w, row, naG, after);
+          cellContent = w;
+        }
       }
       const field = document.createElement('div');
       field.className = 'cellbox cellbox-' + (f.type === 'number' ? 'number' : (el.tagName === 'TEXTAREA' ? 'multiline' : 'text'));
@@ -6701,9 +6737,10 @@ function buildFocusedField(f, row, cIdx){
     const unitText = f.unit ? f.unit : (needsMlUnit(row) ? "ml" : "");
     if(unitText){ const span = document.createElement('span'); span.className='f-unit'; span.textContent=unitText; wrap.appendChild(span); }
   }
-  if(!disabled && f.name === PERSONS_FIELD){
-    wrap.insertAdjacentHTML('beforeend', personsNAHTML(personsNotNeeded(row), true));
-    wirePersonsNA(wrap, row, () => { refreshFocusedHeader(); const i = rows.indexOf(row); if(i > -1) refreshRowIndicators(i, getDupeSets()); });
+  if(!disabled && NA_GROUP_OF[f.name] && !f.extraItem){
+    const g = NA_GROUP_OF[f.name];
+    wrap.insertAdjacentHTML('beforeend', naHTML(g, naOn(row, g), true));
+    wireNA(wrap, row, g, () => { refreshFocusedHeader(); const i = rows.indexOf(row); if(i > -1) refreshRowIndicators(i, getDupeSets()); });
   }
   if(!disabled && f.rtl && !NO_TRANSLATE_BTN.includes(f.name)){
     const sourceFieldName = f.name.replace(' AR', ' EN');
