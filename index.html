@@ -289,6 +289,10 @@
   .chip-group label{font-size:10px;text-transform:uppercase;letter-spacing:0.6px;color:var(--ink-soft);display:block;margin-bottom:6px;}
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px;}
   .chip{background:var(--brass-light);color:#4A3B1D;font-size:11.5px;padding:4px 8px;border-radius:2px;display:flex;align-items:center;gap:6px;}
+  .chip-pick{border:none;background:transparent;font:inherit;color:inherit;padding:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+  .chip-pick:hover{text-decoration:underline;text-underline-offset:2px;}
+  .chip-n{font-size:10.5px;font-weight:600;background:#fff;color:#6B5320;border-radius:9px;padding:0 6px;line-height:16px;min-width:8px;text-align:center;}
+  .chip-hint{font-size:11px;color:var(--ink-soft);margin-top:2px;}
   .chip-x{border:none;background:transparent;color:#8A6A2A;cursor:pointer;font-size:12px;padding:0;line-height:1;}
   .chip-input{border:1px solid var(--hairline-strong);padding:6px 9px;font-size:11.5px;font-family:inherit;width:180px;}
 
@@ -1208,7 +1212,6 @@ applyPhoneLayout(computePhoneLayout());
         <option value="name-desc">Name Z → A</option>
         <option value="sku">SKU</option>
         <option value="category">Category</option>
-        <option value="collection">Collection</option>
         <option value="price-asc">Price: low → high</option>
         <option value="price-desc">Price: high → low</option>
         <option value="newest">Newest first</option>
@@ -1224,7 +1227,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.17.4</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.17.5</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1285,10 +1288,6 @@ applyPhoneLayout(computePhoneLayout());
   <div class="filter-field">
     <label>Subcategory</label>
     <select id="fSubcategory" onchange="applyFilters()"><option value="">All</option></select>
-  </div>
-  <div class="filter-field">
-    <label>Collection</label>
-    <select id="fCollection" onchange="applyFilters()"><option value="">All</option></select>
   </div>
   <div class="filter-field">
     <label>Brand</label>
@@ -1521,7 +1520,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.17.4';
+const APP_VERSION = '2026.12.17.5';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -1680,6 +1679,11 @@ const schema = [
   ]},
 ];
 
+/* Fields no longer shown anywhere (removed on request). Their saved values are kept in a hidden slot,
+   so nothing already stored moves or is lost. */
+const SCREEN_HIDDEN = new Set(["Collection"]);
+const ALL_FIELD_NAMES = schema.flatMap(g => g.fields.map(f => f.name));
+schema.forEach(g => { g.fields = g.fields.filter(f => !SCREEN_HIDDEN.has(f.name)); });
 const flatFields = schema.flatMap(g => g.fields.map(f => ({...f, section:g.section})));
 const IDX = {};
 flatFields.forEach((f,i)=> IDX[f.name]=i);
@@ -1687,7 +1691,7 @@ flatFields.forEach((f,i)=> IDX[f.name]=i);
    the end. On screen, a field can sit anywhere (Rim shows right after Color) — values are
    converted at the save/load boundary only, so existing products never shift. */
 const FIELDS_ADDED_LATER = ["Rim", "Sub-Subcategory", "Item 2 Name", "Item 2 Width", "Item 2 Length", "Item 2 Height", "Item 2 Depth", "Item 2 Diameter", "Item 2 Capacity", "Item 3 Name", "Item 3 Width", "Item 3 Length", "Item 3 Height", "Item 3 Depth", "Item 3 Diameter", "Item 3 Capacity", "Item 1 Name", "Sold Out", "Persons Not Needed", "Material Not Needed", "Dimensions Not Needed"];
-const STORE_FIELDS = flatFields.map(f => f.name).filter(n => !FIELDS_ADDED_LATER.includes(n)).concat(FIELDS_ADDED_LATER);
+const STORE_FIELDS = ALL_FIELD_NAMES.filter(n => !FIELDS_ADDED_LATER.includes(n)).concat(FIELDS_ADDED_LATER);
 const STORE_LEN = STORE_FIELDS.length;
 /* "Sold Out" is not a column: it's a hidden mark kept in one extra slot after all the fields.
    Its value is the number the product had in the main list when it was marked (so "Back to
@@ -1699,10 +1703,11 @@ const PNA_FIELD = "Persons Not Needed";      // hidden tick: "Suitable For / Per
 const PNA_IDX = flatFields.length + 1;
 const MNA_FIELD = "Material Not Needed", MNA_IDX = flatFields.length + 2;       // hidden tick: Material doesn't apply
 const DNA_FIELD = "Dimensions Not Needed", DNA_IDX = flatFields.length + 3;     // hidden tick: dimensions don't apply
-const VAL_LEN = flatFields.length + 4;
+const COL_FIELD = "Collection", COL_IDX = flatFields.length + 4;            // hidden: Collection is no longer shown
+const VAL_LEN = flatFields.length + 5;
 const SOLD_BASE = 1000000;                   // sold-out products' saved positions start here, after the main list
-const D2S = flatFields.map(f => STORE_FIELDS.indexOf(f.name)).concat([SOLD_FIELD, PNA_FIELD, MNA_FIELD, DNA_FIELD].map(n => STORE_FIELDS.indexOf(n)));   // screen position → saved position
-const S2D = STORE_FIELDS.map(n => n === SOLD_FIELD ? SOLD_IDX : n === PNA_FIELD ? PNA_IDX : n === MNA_FIELD ? MNA_IDX : n === DNA_FIELD ? DNA_IDX : IDX[n]);                                 // saved position → screen position
+const D2S = flatFields.map(f => STORE_FIELDS.indexOf(f.name)).concat([SOLD_FIELD, PNA_FIELD, MNA_FIELD, DNA_FIELD, COL_FIELD].map(n => STORE_FIELDS.indexOf(n)));   // screen position → saved position
+const S2D = STORE_FIELDS.map(n => n === SOLD_FIELD ? SOLD_IDX : n === PNA_FIELD ? PNA_IDX : n === MNA_FIELD ? MNA_IDX : n === DNA_FIELD ? DNA_IDX : n === COL_FIELD ? COL_IDX : IDX[n]);                                 // saved position → screen position
 function isSold(r){ const v = r && r.values ? r.values[SOLD_IDX] : ''; return !!(v && String(v).trim()); }
 function toStoreVals(disp){ return S2D.map(d => (disp[d] === undefined || disp[d] === null) ? "" : disp[d]); }
 document.getElementById('fieldCountTop').textContent = flatFields.filter(f => !f.extraItem).length;
@@ -1721,7 +1726,7 @@ let dynamicCollections = COLLECTIONS_V4.slice();
 /* All collection names: the managed list + any value already used on a product */
 function allCollections(){
   const out = dynamicCollections.slice();
-  const ci = IDX["Collection"];
+  const ci = COL_IDX;
   rows.forEach(r=>{ const v=(r.values[ci]||'').trim(); if(v && !out.some(x=>x.toLowerCase()===v.toLowerCase())) out.push(v); });
   return out;
 }
@@ -4981,7 +4986,7 @@ function moveRowDown(idx){ const g = groupFor(idx); if(g) return stepGroup(g, 1,
 /* Sort all products by a column. Empty values go last; empty rows stay at the bottom. */
 const SORT_LABELS = {
   "name-asc":"Name A → Z", "name-desc":"Name Z → A", "sku":"SKU", "category":"Category",
-  "collection":"Collection", "price-asc":"Price: low → high", "price-desc":"Price: high → low",
+  "price-asc":"Price: low → high", "price-desc":"Price: high → low",
   "newest":"Newest first", "oldest":"Oldest first", "completion":"Most complete first"
 };
 function applySort(key){
@@ -4998,7 +5003,6 @@ function applySort(key){
     "name-desc":  (a,b)=> { const x=v(a,"Product Name EN"), y=v(b,"Product Name EN"); return (x&&!y)?-1:(!x&&y)?1:y.localeCompare(x, undefined, {numeric:true, sensitivity:'base'}); },
     "sku":        (a,b)=> txt(v(a,"SKU"), v(b,"SKU")),
     "category":   (a,b)=> txt(v(a,"Main Category"), v(b,"Main Category")) || txt(v(a,"Subcategory"), v(b,"Subcategory")) || txt(v(a,"Product Name EN"), v(b,"Product Name EN")),
-    "collection": (a,b)=> txt(v(a,"Collection"), v(b,"Collection")) || txt(v(a,"Product Name EN"), v(b,"Product Name EN")),
     "price-asc":  (a,b)=> nums(num(a,"Regular Price"), num(b,"Regular Price"), 1),
     "price-desc": (a,b)=> nums(num(a,"Regular Price"), num(b,"Regular Price"), -1),
     "newest":     (a,b)=> (b.createdAt||0) - (a.createdAt||0),
@@ -5919,10 +5923,6 @@ function refreshFilterOptions(){
   catSel.innerHTML = '<option value="">All</option>' + dynamicCategories.map(c=>`<option value="${c}">${c}</option>`).join('');
   catSel.value = keep;
   updateSubcategoryFilterOptions();
-  const colSel = document.getElementById('fCollection');
-  const keepCol = colSel.value;
-  colSel.innerHTML = '<option value="">All</option>' + allCollections().map(c=>`<option value="${c.replace(/"/g,'&quot;')}">${c.replace(/</g,'&lt;')}</option>`).join('');
-  colSel.value = keepCol;
 }
 function updateSubcategoryFilterOptions(){
   const cat = document.getElementById('fCategory').value;
@@ -5957,7 +5957,6 @@ function buildFilterPass(){
   const onlyInvalid = document.getElementById('onlyInvalid').checked;
   const fCategory = document.getElementById('fCategory').value;
   const fSubcategory = document.getElementById('fSubcategory').value;
-  const fCollection = document.getElementById('fCollection').value;
   const fBrand = document.getElementById('fBrand').value.toLowerCase().trim();
   const fStock = document.getElementById('fStock').value;
   const fStatus = document.getElementById('fStatus').value;
@@ -5980,7 +5979,6 @@ function buildFilterPass(){
     if(show && onlyInvalid) show = rowHasInvalid(row);
     if(show && fCategory) show = catsOf(row).some(c => c.toLowerCase() === fCategory.toLowerCase());
     if(show && fSubcategory) show = subsOf(row).some(c => c.toLowerCase() === fSubcategory.toLowerCase());
-    if(show && fCollection) show = (row.values[IDX["Collection"]]||"").trim().toLowerCase() === fCollection.toLowerCase();
     if(show && fBrand) show = (row.values[IDX["Brand"]]||"").toLowerCase().includes(fBrand);
     if(show && fStock) show = stockStatusOf(row) === fStock;
     if(show && fStatus) show = computeStatus(row) === fStatus;
@@ -6031,7 +6029,6 @@ function resetFilters(){
   document.getElementById('fCategory').value = '';
   updateSubcategoryFilterOptions();
   document.getElementById('fSubcategory').value = '';
-  document.getElementById('fCollection').value = '';
   document.getElementById('fBrand').value = '';
   document.getElementById('fStock').value = '';
   document.getElementById('fStatus').value = '';
@@ -6140,7 +6137,6 @@ function resetFiltersQuiet(){
   activeViewExtra = null;
   document.getElementById('fCategory').value = '';
   document.getElementById('fSubcategory').value = '';
-  document.getElementById('fCollection').value = '';
   document.getElementById('fBrand').value = '';
   document.getElementById('fStock').value = '';
   document.getElementById('fStatus').value = '';
@@ -6410,7 +6406,6 @@ function manageCounts(){
     ['Subcategories', uniq(subs), 'mg-cats'],
     ['3rd-level', uniq(third), 'mg-cats'],
     ['Materials', uniq(mats), 'mg-cats'],
-    ['Collections', dynamicCollections.length, 'mg-collections'],
     ['Brands', (customOptions["Brand"] || []).length, 'mg-brands'],
     ['Colors', (customOptions["Color"] || []).length, 'mg-colors'],
   ];
@@ -6425,18 +6420,14 @@ function renderManageModal(){
   stats.addEventListener('click', e => { const b = e.target.closest('.manage-stat'); if(!b) return; const t = document.getElementById(b.dataset.target); if(t) body.scrollTo({ top: body.scrollTop + t.getBoundingClientRect().top - body.getBoundingClientRect().top - stats.offsetHeight + 8, behavior:'smooth' }); });
   body.appendChild(stats);
   requestAnimationFrame(() => { body.scrollTop = keepTop; });
-  const colCard = document.createElement('div'); colCard.className='manage-cat-card'; colCard.id = 'mg-collections';
-  const colH = document.createElement('h3'); const colSpan = document.createElement('span'); colSpan.textContent = 'Collections'; colH.appendChild(colSpan);
-  colCard.appendChild(colH);
-  colCard.appendChild(buildChipGroup('Collections', dynamicCollections, 'collection', true));
-  body.appendChild(colCard);
   // Shared lists staff can edit (new values typed in the sheet appear here automatically)
   [["Brand","Brands","brand"],["Color","Colors","color"]].forEach(([name, title, one])=>{
     customOptions[name] = customOptions[name] || [];
     const card = document.createElement('div'); card.className='manage-cat-card'; card.id = 'mg-' + title.toLowerCase();
     const h = document.createElement('h3'); const sp = document.createElement('span');
     sp.textContent = title; h.appendChild(sp); card.appendChild(h);
-    card.appendChild(buildChipGroup(title, customOptions[name], one, true));
+    card.appendChild(buildChipGroup(title, customOptions[name], one, true, name === 'Brand' ? { pick: filterByBrand, count: brandCount } : null));
+    if(name === 'Brand'){ const hint = document.createElement('div'); hint.className = 'chip-hint'; hint.textContent = 'Click a brand to see only its products'; card.appendChild(hint); }
     body.appendChild(card);
   });
   body.appendChild(buildCategoryTree());
@@ -6643,13 +6634,32 @@ function chipRemembered(label, v, removed){
   if(removed){ if(!hasOpt(customOptions[k], v)) customOptions[k].push(v); }
   else spliceCI(customOptions[k], v);
 }
-function buildChipGroup(label, arr, singular, hideLabel){
+/* Brands in Manage Lists: click one to show only that brand's products */
+function brandCount(b){ const i = IDX["Brand"], t = String(b).trim().toLowerCase(); return rows.filter(r => String(r.values[i] || '').trim().toLowerCase() === t).length; }
+function filterByBrand(b){
+  closeManageModal();
+  applyView('all');
+  setActiveView('none');
+  document.getElementById('fBrand').value = b;
+  applyFilters(true);
+  const n = brandCount(b);
+  showToast(`Showing ${n} product${n === 1 ? '' : 's'} of ${b}`, { label: 'Show all', fn: () => applyView('all') });
+  const vr = document.getElementById('viewsRow');
+  if(vr){ const y = vr.getBoundingClientRect().top + window.scrollY - 10; if(window.scrollY > y + 200) window.scrollTo({ top: y, behavior: 'smooth' }); }
+}
+function buildChipGroup(label, arr, singular, hideLabel, opts){
   const group = document.createElement('div'); group.className='chip-group';
   const lbl = document.createElement('label'); lbl.textContent=label;
   const chipsWrap = document.createElement('div'); chipsWrap.className='chips';
   arr.forEach((val,i)=>{
     const chip = document.createElement('span'); chip.className='chip';
-    chip.textContent = val;
+    if(opts && opts.pick){
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'chip-pick'; b.title = `Show only ${val} products`;
+      b.textContent = val;
+      if(opts.count){ const c = document.createElement('span'); c.className = 'chip-n'; c.textContent = opts.count(val); b.appendChild(c); }
+      b.onclick = () => opts.pick(val);
+      chip.appendChild(b);
+    } else chip.textContent = val;
     const x = document.createElement('button'); x.textContent='×'; x.className='chip-x';
     x.onclick = ()=>{ arr.splice(i,1); chipRemembered(label, val, true); renderManageModal(); onListsChanged(); };
     chip.appendChild(x);
