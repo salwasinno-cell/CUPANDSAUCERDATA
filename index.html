@@ -1189,7 +1189,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.16.29</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.17.1</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1486,7 +1486,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.16.29';
+const APP_VERSION = '2026.12.17.1';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -1542,7 +1542,7 @@ if(SUPABASE_NOT_CONFIGURED){
 /* ========================================================================
    SCHEMA
    ======================================================================== */
-const CATALOG_VERSION = 9; // bump when the default catalog below changes, so saved configs pick it up once
+const CATALOG_VERSION = 10; // bump when the default catalog below changes, so saved configs pick it up once
 const CATEGORY_SUBCATS = {
   "Tableware": ["Dinner Sets","Plates","Bowls","Flatware","Serveware","Dessert","Platters","Salad & Pasta","Condiments & Dips","Cutlery","Napkins","Napkin Rings"],
   "Drinkware": ["Coffee","Tea","Cups","Mugs","Containers","Pots","Carafes"],
@@ -2161,6 +2161,7 @@ function applyConfig(data){
     Object.keys(customOptions).filter(k => k.startsWith('__removed__')).forEach(k => { customOptions[k] = []; });
   }
   if(savedVersion < 9) renameSubcatInLists(savedVersion);   // v8: "Diffusers & Censers", v9: "Decanters & Pitchers"
+  if(savedVersion < 10) moveSeasonalSubs();                 // v10: "Ramadan Decor" → "The Ramadan Corner"
   seedColorList();
   if(!HAS_SORT_COLUMN && Array.isArray(data.productOrder) && !orderSavePending){
     const changed = data.productOrder.join(',') !== productOrder.join(',');
@@ -4601,7 +4602,10 @@ function learnOption(f, row, raw, implicit){
   }
   if(f.type === "combo-sub"){
     if(!cat) return;
-    const key = Object.keys(CATEGORY_SUBCATS).find(c => c.toLowerCase() === cat.toLowerCase()) || cat;
+    // already listed under some main category (the product just doesn't have that category) → leave the lists alone
+    if(implicit && Object.values(CATEGORY_SUBCATS).some(l => hasOpt(l, v))) return;
+    const home = subHomeCategory(row, v);
+    const key = Object.keys(CATEGORY_SUBCATS).find(c => c.toLowerCase() === home.toLowerCase()) || home;
     CATEGORY_SUBCATS[key] = CATEGORY_SUBCATS[key] || [];
     CATEGORY_SUBCATS[key].push(v);
   } else if(f.type === "combo-material" && cat && matListFor(cat)){
@@ -4610,6 +4614,42 @@ function learnOption(f, row, raw, implicit){
     (customOptions[f.name] = customOptions[f.name] || []).push(v);
   }
   scheduleConfigSave();
+}
+/* Which of the product's main categories a newly typed subcategory belongs to:
+   the category whose name shares the most distinctive word with it ("Ramadan Decor" → "The Ramadan Corner"),
+   otherwise the category added last to the product (a new category is usually the one being filled in). */
+function catWords(t){ return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 2 && !['the','and','shop','corner'].includes(w)); }
+function subHomeCategory(row, v){
+  const cats = catsOf(row); if(cats.length < 2) return cats[0] || "";
+  const all = Object.keys(CATEGORY_SUBCATS).concat(dynamicCategories || []);
+  const freq = w => new Set(all.filter(c => catWords(c).includes(w)).map(c => c.toLowerCase())).size || 1;
+  const words = catWords(v);
+  let best = null, bestScore = 0;
+  cats.forEach(c => {
+    const shared = catWords(c).filter(w => words.includes(w));
+    if(!shared.length) return;
+    const score = Math.max(...shared.map(w => 1 / freq(w)));
+    if(score >= bestScore){ best = c; bestScore = score; }   // ties go to the later category
+  });
+  return best || cats[cats.length - 1];
+}
+/* v10: seasonal subcategories that were filed under another main category (e.g. "Ramadan Decor" under
+   "Décor & Scents") move to the main category named after that season. */
+function moveSeasonalSubs(){
+  try{
+    ['ramadan','christmas'].forEach(word => {
+      const home = Object.keys(CATEGORY_SUBCATS).concat(dynamicCategories || []).find(c => catWords(c).includes(word)); if(!home) return;
+      CATEGORY_SUBCATS[home] = CATEGORY_SUBCATS[home] || [];
+      Object.keys(CATEGORY_SUBCATS).forEach(c => {
+        if(c === home || catWords(c).includes(word)) return;
+        const list = CATEGORY_SUBCATS[c] || [];
+        list.filter(v => catWords(v).includes(word)).forEach(v => {
+          spliceCI(list, v);
+          if(!hasOpt(CATEGORY_SUBCATS[home], v)) CATEGORY_SUBCATS[home].push(v);
+        });
+      });
+    });
+  }catch(e){ console.error('moveSeasonalSubs', e); }
 }
 function learnRowOptions(row){
   flatFields.forEach((f, i) => { if(COMBO_TYPES.includes(f.type)) learnOption(f, row, row.values[i], true); });
