@@ -851,17 +851,18 @@
   #tbody td.rowno.rn-todo{background:#F5E3C2 !important;}
   /* Sold Out view: the first column splits in two — [sold count · tick box · ⋯] | [real number] */
   .sold-seqcol, .sold-seqnum, .sold-seqhead, .sold-numhead, .plist .c-sold{display:none;}
-  body.sold-mode #tbody td.rowno::before{content:"";position:absolute;left:0;top:0;bottom:0;width:76px;background:#FBEFEC;border-right:1px solid var(--hairline-strong);}
-  body.sold-mode .rowno, body.sold-mode th.rowno-head{box-sizing:border-box;width:120px !important;min-width:120px !important;max-width:120px !important;padding:6px 4px !important;}
-  body.sold-mode .rowno .rowtop{position:relative;z-index:1;justify-content:flex-start;gap:5px;margin:0;}
-  body.sold-mode .rowno .sold-seqcol{display:inline-block;order:0;min-width:20px;text-align:center;color:#B3412E;font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums;}
-  body.sold-mode .rowno .row-select{order:1;margin:0;}
-  body.sold-mode .rowno .row-more{order:2;display:inline-flex !important;width:18px;}
-  body.sold-mode .rowno .pos-input, body.sold-mode .rowno .pos-num{order:3;margin-left:auto;width:36px;text-align:center;}
-  body.sold-mode .rowno .drag-handle, body.sold-mode .rowno .rowbtns, body.sold-mode .rowno .sold-tag{display:none !important;}
-  body.sold-mode th.rowno-head .sel-all-head{display:none;}
-  body.sold-mode .sold-seqhead{display:flex;position:absolute;left:0;top:0;bottom:0;width:76px;box-sizing:border-box;align-items:center;justify-content:center;border-right:1px solid var(--hairline-strong);background:#F6E2DD;color:#9A3726;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:700;}
-  body.sold-mode .sold-numhead{display:flex;position:absolute;right:0;top:0;bottom:0;width:44px;align-items:center;justify-content:center;font-weight:700;color:var(--ink-soft);}
+  /* Sold Out view: one tidy # column — tick + ⋯ on top, the product's number, then a "Sold n" badge */
+  body.sold-mode .rowno, body.sold-mode th.rowno-head{box-sizing:border-box;width:96px !important;min-width:96px !important;max-width:96px !important;padding:8px 10px !important;}
+  body.sold-mode #tbody td.rowno, body.sold-mode #tbody td.rowno.rn-ok, body.sold-mode #tbody td.rowno.rn-fix, body.sold-mode #tbody td.rowno.rn-todo{background:#FCF6F4 !important;}
+  body.sold-mode .rowno .rowtop{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"sel . more" "num num num" "sold sold sold";align-items:center;justify-items:start;row-gap:7px;margin:0;}
+  body.sold-mode .rowno .row-select{grid-area:sel;margin:0;width:16px;height:16px;}
+  body.sold-mode .rowno .row-more{grid-area:more;display:inline-flex !important;width:20px;justify-self:end;}
+  body.sold-mode .rowno .pos-input, body.sold-mode .rowno .pos-num{grid-area:num;box-sizing:border-box;width:46px;height:26px;line-height:24px;padding:0;margin:0;text-align:center;font-size:13px;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--hairline-strong);border-radius:5px;}
+  body.sold-mode .rowno .sold-seqcol{grid-area:sold;display:inline-block;font-size:11px;font-weight:700;letter-spacing:.02em;color:#fff;background:#B3412E;border-radius:4px;padding:2px 7px;line-height:16px;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  body.sold-mode .rowno .status-dot, body.sold-mode .rowno .drag-handle, body.sold-mode .rowno .rowbtns, body.sold-mode .rowno .sold-tag{display:none !important;}
+  body.sold-mode th.rowno-head{text-align:left;}
+  body.sold-mode th.rowno-head .sel-all-head{display:inline-flex;vertical-align:middle;}
+  body.sold-mode .sold-numhead{display:inline-block;margin-left:8px;font-weight:700;color:var(--ink-soft);vertical-align:middle;}
   body.sold-mode .plist .c-sold{display:table-cell;width:56px;color:#B3412E;font-weight:700;background:#FBEFEC;border-right:1px solid #ECE6DC;text-align:center;}
   body.sold-mode .plist thead .c-sold{color:#9A3726;}
   body.sold-mode .sold-seqnum.mseq{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:700;color:#fff;background:#B3412E;border-radius:5px;padding:2px 6px;}
@@ -1227,7 +1228,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.17.5</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.17.6</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1520,7 +1521,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.17.5';
+const APP_VERSION = '2026.12.17.6';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -3448,7 +3449,7 @@ function buildHead(){
   });
   const fieldRow = document.createElement('tr');
   fieldRow.className = 'field';
-  fieldRow.innerHTML = `<th class="rowno-head"><span class="sold-seqhead">Sold #</span><span class="sold-numhead">#</span><label class="sel-all-head" title="Select all products shown (Ctrl+click a box to untick)"><input type="checkbox" id="selAllHead" onchange="selectAllShown(this.checked)"></label></th>`;
+  fieldRow.innerHTML = `<th class="rowno-head"><span class="sold-seqhead">Sold #</span><label class="sel-all-head" title="Select all products shown (Ctrl+click a box to untick)"><input type="checkbox" id="selAllHead" onchange="selectAllShown(this.checked)"></label><span class="sold-numhead">#</span></th>`;
   flatFields.forEach(f => {
     const th = document.createElement('th');
     if(f.type === 'image'){
@@ -4002,7 +4003,7 @@ function dispNo(i){
 function soldCount(){ return numInfo().sold; }
 /* In the Sold Out view each sold-out product also gets its own count: "1. (50)" */
 function soldSeq(i){ return numInfo().pre[i] + 1; }
-function soldNumHTML(i){ return `<span class="sold-seqcol" title="Sold out item ${soldSeq(i)}">${soldSeq(i)}</span>`; }
+function soldNumHTML(i){ return `<span class="sold-seqcol" title="Sold out item ${soldSeq(i)}">Sold ${soldSeq(i)}</span>`; }
 function mainPlacedCount(){ return numInfo().mainPlaced; }
 /* Mark products as Sold Out (on = true) or put them back on sale (on = false). */
 function setSoldOut(ids, on){
@@ -6067,7 +6068,7 @@ function fitRowNoCol(){
   const sold = document.body.classList.contains('sold-mode');
   if(col.dataset.base === undefined && !sold) col.dataset.base = String(cur);
   if(col.dataset.base === undefined) return;
-  const want = sold ? 120 : parseInt(col.dataset.base, 10);
+  const want = sold ? 96 : parseInt(col.dataset.base, 10);
   if(cur === want) return;
   col.style.width = want + 'px';
   const t = col.closest('table'); if(t && t.style.width) t.style.width = (parseInt(t.style.width, 10) + want - cur) + 'px';
