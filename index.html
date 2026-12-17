@@ -1217,7 +1217,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.17.2</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.17.3</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1514,7 +1514,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.17.2';
+const APP_VERSION = '2026.12.17.3';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -2190,6 +2190,11 @@ function applyConfig(data){
   }
   if(savedVersion < 9) renameSubcatInLists(savedVersion);   // v8: "Diffusers & Censers", v9: "Decanters & Pitchers"
   if(savedVersion < 10) moveSeasonalSubs();                 // v10: "Ramadan Decor" → "The Ramadan Corner"
+  // subcategory lists of categories that were removed (or old built-in ones never used) don't linger
+  if(Array.isArray(dynamicCategories) && dynamicCategories.length){
+    const live = new Set(dynamicCategories.map(c => String(c).toLowerCase()));
+    Object.keys(CATEGORY_SUBCATS).forEach(k => { if(!live.has(k.toLowerCase())) delete CATEGORY_SUBCATS[k]; });
+  }
   seedColorList();
   if(!HAS_SORT_COLUMN && Array.isArray(data.productOrder) && !orderSavePending){
     const changed = data.productOrder.join(',') !== productOrder.join(',');
@@ -2918,6 +2923,7 @@ function addCategoryIfNew(val){
   if(parts.length > 1){ parts.forEach(addCategoryIfNew); return; }
   const v = (val||"").trim();
   if(!v) return;
+  spliceCI(customOptions['__removed__Main Category'], v);   // added again on purpose → no longer "removed"
   if(!dynamicCategories.some(c=>c.toLowerCase()===v.toLowerCase())){ dynamicCategories.push(v); scheduleConfigSave(); }
 }
 function cloneRows(){
@@ -4633,6 +4639,7 @@ function learnOption(f, row, raw, implicit){
     // already listed under some main category (the product just doesn't have that category) → leave the lists alone
     if(implicit && Object.values(CATEGORY_SUBCATS).some(l => hasOpt(l, v))) return;
     const home = subHomeCategory(row, v);
+    if(implicit && !dynamicCategories.some(c => c.toLowerCase() === String(home).toLowerCase())) return;
     const key = Object.keys(CATEGORY_SUBCATS).find(c => c.toLowerCase() === home.toLowerCase()) || home;
     CATEGORY_SUBCATS[key] = CATEGORY_SUBCATS[key] || [];
     CATEGORY_SUBCATS[key].push(v);
@@ -6543,6 +6550,9 @@ function buildChipGroup(label, arr, singular, hideLabel){
 function removeCategory(cat){
   if(!confirm(`Remove category "${cat}"? Products already using it will keep it as free text.`)) return;
   dynamicCategories = dynamicCategories.filter(c=>c!==cat);
+  // remembered, so products that still use it don't bring it (or its subcategories) back
+  const rk = '__removed__Main Category'; customOptions[rk] = customOptions[rk] || [];
+  if(!hasOpt(customOptions[rk], cat)) customOptions[rk].push(cat);
   delete CATEGORY_SUBCATS[cat];
   delete MATERIALS_BY_CATEGORY[cat];
   delete NOT_APPLICABLE[cat];
