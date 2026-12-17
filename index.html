@@ -710,6 +710,34 @@
   .ms-lbl{font-size:11.5px;color:var(--ink-soft);}
   .manage-section-title{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--ink-soft);margin:22px 2px 10px;}
   .chip-input{min-width:260px;}
+  /* Manage Lists — categories as levels */
+  .mt-title{display:flex;justify-content:space-between;align-items:center;}
+  .mt-toggle{border:1px solid var(--hairline-strong);background:#fff;font:inherit;font-size:10.5px;letter-spacing:.04em;text-transform:none;padding:4px 10px;cursor:pointer;color:var(--ink);}
+  .mt-add{border:1px solid var(--hairline-strong);background:#fff;padding:6px 9px;font-size:12px;font-family:inherit;width:100%;max-width:340px;box-sizing:border-box;}
+  .mt-add:focus{outline:none;border-color:#8A6A2A;box-shadow:0 0 0 2px rgba(176,141,74,.18);}
+  .mt-wrap > .mt-add{margin:0 0 12px;}
+  .mt-cat{border:1px solid var(--hairline);background:var(--ivory);margin-bottom:8px;}
+  .mt-cat-head{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;user-select:none;}
+  .mt-cat-head:hover{background:rgba(176,141,74,.07);}
+  .mt-caret{font-size:11px;color:var(--ink-soft);transition:transform .15s;width:10px;}
+  .mt-cat.open .mt-caret{transform:rotate(90deg);}
+  .mt-cat-name{font-weight:600;font-size:14px;}
+  .mt-count{font-size:11px;color:var(--ink-soft);flex:1;}
+  .mt-del{font-size:10.5px;padding:4px 9px;}
+  .mt-cat-body{padding:2px 14px 14px 32px;}
+  .mt-sub{border-left:2px solid var(--brass-light);padding:6px 0 6px 12px;margin-bottom:4px;}
+  .mt-sub-line{display:flex;align-items:center;gap:8px;}
+  .mt-sub-name{font-weight:600;font-size:13px;}
+  .mt-move{font:inherit;font-size:10.5px;color:var(--ink-soft);border:1px solid var(--hairline);background:#fff;padding:2px 4px;margin-left:auto;max-width:130px;}
+  .mt-x{border:none;background:transparent;color:#8A6A2A;cursor:pointer;font-size:14px;line-height:1;padding:0 2px;}
+  .mt-x:hover{color:#B3261E;}
+  .mt-l3{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 0 14px;padding-left:10px;border-left:1px dashed var(--hairline-strong);}
+  .mt-l3 .mt-add{max-width:230px;padding:4px 8px;font-size:11.5px;}
+  .mt-chip{background:var(--brass-light);color:#4A3B1D;font-size:11.5px;padding:3px 6px 3px 8px;border-radius:2px;display:inline-flex;align-items:center;gap:4px;}
+  .mt-cat-body > .mt-add{margin-top:8px;}
+  .mt-empty{margin:4px 0;}
+  .mt-mats{margin-top:12px;padding-top:10px;border-top:1px solid var(--hairline);}
+  @media (max-width:700px){ .mt-cat-body{padding-left:14px;} .mt-move{max-width:96px;} }
 
   /* review note */
   .review-warning{font-size:13px !important;color:var(--danger);background:#FBF1EF;border:1px solid #EBCFC9;border-radius:6px;padding:10px 14px;max-width:412px;}
@@ -1189,7 +1217,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.17.1</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.17.2</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1486,7 +1514,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.17.1';
+const APP_VERSION = '2026.12.17.2';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -6364,25 +6392,120 @@ function renderManageModal(){
     card.appendChild(buildChipGroup(title, customOptions[name], one, true));
     body.appendChild(card);
   });
-  const catTitle = document.createElement('div'); catTitle.className = 'manage-section-title';
-  catTitle.textContent = 'Categories, subcategories & materials'; catTitle.id = 'mg-cats';
-  body.appendChild(catTitle);
-  dynamicCategories.forEach(cat=>{
-    const card = document.createElement('div'); card.className='manage-cat-card';
-    const h3 = document.createElement('h3');
-    const span = document.createElement('span'); span.textContent = cat;
-    const delBtn = document.createElement('button'); delBtn.className='btn-danger-ghost'; delBtn.textContent='Remove category';
-    delBtn.onclick = ()=> removeCategory(cat);
-    h3.appendChild(span); h3.appendChild(delBtn);
-    card.appendChild(h3);
-    card.appendChild(buildChipGroup('Subcategories', CATEGORY_SUBCATS[cat] || (CATEGORY_SUBCATS[cat]=[])));
-    card.appendChild(buildChipGroup('Materials', MATERIALS_BY_CATEGORY[cat] || (MATERIALS_BY_CATEGORY[cat]=[])));
-    body.appendChild(card);
+  body.appendChild(buildCategoryTree());
+  // put the cursor back in the box that was being typed in
+  if(mgFocusKey){ const k = mgFocusKey; requestAnimationFrame(() => { const el = body.querySelector(`[data-focus="${CSS.escape(k)}"]`); if(el){ el.focus({ preventScroll:true }); } }); }
+}
+/* ---- Categories as levels: main category → subcategories → 3rd level ---- */
+const mgOpenCats = new Set();      // main categories shown opened (kept while the window is re-drawn)
+let mgFocusKey = '';               // the add-box to put the cursor back in after a re-draw
+function mtInput(placeholder, key, onAdd){
+  const inp = document.createElement('input'); inp.className = 'mt-add'; inp.placeholder = placeholder; inp.dataset.focus = key;
+  inp.addEventListener('keydown', e => {
+    if(e.key !== 'Enter') return;
+    e.preventDefault();
+    const v = inp.value.trim(); inp.value = '';
+    if(!v) return;
+    mgFocusKey = key; onAdd(v);
   });
+  inp.addEventListener('blur', () => { setTimeout(() => { if(inp.isConnected && mgFocusKey === key && document.activeElement !== inp) mgFocusKey = ''; }, 0); });
+  return inp;
+}
+function mtX(title, onClick){
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'mt-x'; x.textContent = '×'; x.title = title;
+  x.onclick = e => { e.preventDefault(); e.stopPropagation(); onClick(); };
+  return x;
+}
+function subSubKey(sub){ const k = Object.keys(SUBSUBCATS).find(c => c.toLowerCase() === String(sub).toLowerCase()); return k !== undefined ? k : sub; }
+function buildCategoryTree(){
+  const wrap = document.createElement('div'); wrap.className = 'mt-wrap';
+  const title = document.createElement('div'); title.className = 'manage-section-title mt-title'; title.id = 'mg-cats';
+  const tt = document.createElement('span'); tt.textContent = 'Categories · Main → Subcategory → 3rd level';
+  const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'mt-toggle';
+  const allOpen = dynamicCategories.length && dynamicCategories.every(c => mgOpenCats.has(c));
+  toggle.textContent = allOpen ? 'Collapse all' : 'Expand all';
+  toggle.onclick = () => { if(allOpen) mgOpenCats.clear(); else dynamicCategories.forEach(c => mgOpenCats.add(c)); renderManageModal(); };
+  title.appendChild(tt); title.appendChild(toggle);
+  wrap.appendChild(title);
+  // level 1 — add a main category
+  wrap.appendChild(mtInput('+ Add main category and press Enter', 'cat:new', v => {
+    addCategoryIfNew(v);
+    const name = dynamicCategories.find(c => c.toLowerCase() === v.toLowerCase()) || v;
+    CATEGORY_SUBCATS[name] = CATEGORY_SUBCATS[name] || [];
+    MATERIALS_BY_CATEGORY[name] = MATERIALS_BY_CATEGORY[name] || [];
+    mgOpenCats.add(name);
+    renderManageModal(); onListsChanged();
+  }));
+  dynamicCategories.forEach(cat => {
+    const subs = CATEGORY_SUBCATS[cat] || (CATEGORY_SUBCATS[cat] = []);
+    const open = mgOpenCats.has(cat);
+    const box = document.createElement('div'); box.className = 'mt-cat' + (open ? ' open' : '');
+    const head = document.createElement('div'); head.className = 'mt-cat-head';
+    head.innerHTML = '<span class="mt-caret">▸</span>';
+    const nm = document.createElement('span'); nm.className = 'mt-cat-name'; nm.textContent = cat;
+    const third = subs.reduce((n, sb) => n + ((subSubListFor(sb) || []).length), 0);
+    const cnt = document.createElement('span'); cnt.className = 'mt-count';
+    cnt.textContent = `${subs.length} sub${subs.length === 1 ? '' : 's'}` + (third ? ` · ${third} 3rd-level` : '');
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'btn-danger-ghost mt-del'; del.textContent = 'Remove';
+    del.onclick = e => { e.stopPropagation(); removeCategory(cat); };
+    head.append(nm, cnt, del);
+    head.onclick = () => { if(mgOpenCats.has(cat)) mgOpenCats.delete(cat); else mgOpenCats.add(cat); renderManageModal(); };
+    box.appendChild(head);
+    if(open){
+      const inner = document.createElement('div'); inner.className = 'mt-cat-body';
+      // level 2 — subcategories, each with its own 3rd level
+      subs.slice().forEach(sub => {
+        const sb = document.createElement('div'); sb.className = 'mt-sub';
+        const line = document.createElement('div'); line.className = 'mt-sub-line';
+        const sn = document.createElement('span'); sn.className = 'mt-sub-name'; sn.textContent = sub;
+        const mv = document.createElement('select'); mv.className = 'mt-move'; mv.title = 'Move this subcategory to another main category';
+        mv.innerHTML = '<option value="">Move to…</option>';
+        dynamicCategories.filter(c => c !== cat).forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; mv.appendChild(o); });
+        mv.onchange = () => {
+          const to = mv.value; if(!to) return;
+          spliceCI(subs, sub);
+          CATEGORY_SUBCATS[to] = CATEGORY_SUBCATS[to] || [];
+          if(!hasOpt(CATEGORY_SUBCATS[to], sub)) CATEGORY_SUBCATS[to].push(sub);
+          mgOpenCats.add(to);
+          renderManageModal(); onListsChanged();
+        };
+        line.append(sn, mv, mtX('Remove this subcategory', () => { spliceCI(subs, sub); chipRemembered('Subcategories', sub, true); renderManageModal(); onListsChanged(); }));
+        sb.appendChild(line);
+        // level 3
+        const l3 = document.createElement('div'); l3.className = 'mt-l3';
+        const list = subSubListFor(sub) || [];
+        list.slice().forEach(v => {
+          const ch = document.createElement('span'); ch.className = 'mt-chip'; ch.textContent = v;
+          ch.appendChild(mtX('Remove', () => { spliceCI(SUBSUBCATS[subSubKey(sub)], v); chipRemembered('3rd level', v, true); renderManageModal(); onListsChanged(); }));
+          l3.appendChild(ch);
+        });
+        l3.appendChild(mtInput(`+ 3rd level under ${sub}`, 'l3:' + cat + '|' + sub, v => {
+          const k = subSubKey(sub); SUBSUBCATS[k] = SUBSUBCATS[k] || [];
+          if(!hasOpt(SUBSUBCATS[k], v)) SUBSUBCATS[k].push(v);
+          chipRemembered('3rd level', v, false);
+          renderManageModal(); onListsChanged();
+        }));
+        sb.appendChild(l3);
+        inner.appendChild(sb);
+      });
+      if(!subs.length){ const em = document.createElement('div'); em.className = 'chips-empty mt-empty'; em.textContent = 'No subcategories yet'; inner.appendChild(em); }
+      inner.appendChild(mtInput(`+ Add subcategory to ${cat}`, 'sub:' + cat, v => {
+        if(!hasOpt(subs, v)) subs.push(v);
+        chipRemembered('Subcategories', v, false);
+        renderManageModal(); onListsChanged();
+      }));
+      const mats = document.createElement('div'); mats.className = 'mt-mats';
+      mats.appendChild(buildChipGroup('Materials', MATERIALS_BY_CATEGORY[cat] || (MATERIALS_BY_CATEGORY[cat] = [])));
+      inner.appendChild(mats);
+      box.appendChild(inner);
+    }
+    wrap.appendChild(box);
+  });
+  return wrap;
 }
 /* A list item removed with × in Manage Lists stays removed — even when products still use it
    (otherwise the tool would add it back from those products the next time it opens). */
-const CHIP_FIELD = { Subcategories:"Subcategory", Materials:"Material", Collections:"Collection", Brands:"Brand", Colors:"Color" };
+const CHIP_FIELD = { Subcategories:"Subcategory", "3rd level":"Sub-Subcategory", Materials:"Material", Collections:"Collection", Brands:"Brand", Colors:"Color" };
 function chipRemembered(label, v, removed){
   const fname = CHIP_FIELD[label]; if(!fname) return;
   const k = '__removed__' + fname;
