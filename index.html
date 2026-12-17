@@ -584,6 +584,9 @@
   .f-add-item:hover{background:var(--brass-light);}
   .f-multi-hint{font-size:10.5px;font-weight:400;letter-spacing:normal;text-transform:none;color:var(--ink-soft);margin-top:3px;}
   .combo-empty{padding:10px 12px;color:var(--ink-soft);font-size:12px;}
+  .combo-group-empty{padding:2px 12px 8px;color:var(--ink-soft);font-size:11.5px;font-style:italic;}
+  .combo-addhere{display:block;width:calc(100% - 16px);margin:2px 8px 6px;text-align:left;border:1px dashed var(--hairline-strong);background:#fff;color:#6B5320;font:inherit;font-size:12px;padding:6px 9px;cursor:pointer;}
+  .combo-addhere:hover{background:rgba(176,141,74,.10);border-color:#8A6A2A;}
 
   /* focused mode uses the same dropdown */
   .focused-field .combo-wrap.f-combo{display:flex;align-items:stretch;max-width:420px;border:1px solid var(--hairline-strong);background:var(--white);}
@@ -721,6 +724,10 @@
   .mt-cat-head:hover{background:rgba(176,141,74,.07);}
   .mt-caret{font-size:11px;color:var(--ink-soft);transition:transform .15s;width:10px;}
   .mt-cat.open .mt-caret{transform:rotate(90deg);}
+  .mt-name{border:1px solid transparent;background:transparent;font:inherit;color:inherit;padding:2px 5px;margin:-2px -5px;border-radius:2px;cursor:text;min-width:0;max-width:100%;}
+  .mt-name:hover{border-color:var(--hairline-strong);background:#fff;}
+  .mt-name:focus{outline:none;border-color:#8A6A2A;background:#fff;box-shadow:0 0 0 2px rgba(176,141,74,.18);}
+  .mt-chip-name{font-size:11.5px;color:#4A3B1D;padding:0 3px;margin:0 -3px;}
   .mt-cat-name{font-weight:600;font-size:14px;}
   .mt-count{font-size:11px;color:var(--ink-soft);flex:1;}
   .mt-del{font-size:10.5px;padding:4px 9px;}
@@ -1217,7 +1224,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.17.3</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.17.4</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1514,7 +1521,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.17.3';
+const APP_VERSION = '2026.12.17.4';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -3750,10 +3757,17 @@ function renderMultiMenu(st, q){
   if(own.length && st.groups) sections.push({ label: 'Other', items: own });
   st.itemGroups = [];
   const items = []; let html = `<div class="combo-head"><span>${st.isCategory ? 'Choose one or more · the first is the <b>main</b> category' : 'Choose one or more'}</span>${chosen.length ? `<span class="combo-count">${chosen.length} selected</span>` : ''}</div>`;
+  const typed = lastMultiToken(st.input.value);
+  const canAddHere = st.groups && typed && !groups.some(g => hasOpt(g.items, typed));
+  const nothingWord = st.input._field && st.input._field.type === 'combo-subsub' ? 'No 3rd level yet' : 'No subcategories yet';
+  st.addHere = [];
   sections.forEach(sec => {
     const vis = sec.items.filter(match);
-    if(!vis.length) return;
+    const isParent = sec.parent !== undefined;
+    if(!vis.length && !(isParent && (canAddHere || (!q && !sec.items.length)))) return;
     if(sec.label) html += `<div class="combo-group">${esc(sec.label)}</div>`;
+    if(isParent && !sec.items.length && !q) html += `<div class="combo-group-empty">${nothingWord} — type a name to add one here</div>`;
+    if(isParent && canAddHere){ const k = st.addHere.length; st.addHere.push(sec.parent); html += `<button type="button" class="combo-addhere" data-add="${k}">+ Add “${esc(typed)}” under ${esc(sec.label)}</button>`; }
     vis.forEach(o => {
       const i = items.length; items.push(o);
       const on = isOn(o), main = st.isCategory && chosen.length > 1 && chosen[0].toLowerCase() === o.toLowerCase();
@@ -3761,7 +3775,7 @@ function renderMultiMenu(st, q){
       html += `<div class="combo-opt multi${i===st.active?' active':''}${on?' selected':''}" data-i="${i}"><span class="combo-check">${on ? '✓' : ''}</span><span class="combo-label">${esc(o)}</span>${main ? '<span class="combo-main">Main</span>' : ''}${st.input._field && sec.removable !== false ? `<button type="button" class="combo-del" data-del="${i}" title="Remove this option from the list (for everyone)" aria-label="Remove option">×</button>` : ''}</div>`;
     });
   });
-  if(!items.length) html += `<div class="combo-empty">${q ? 'No match — press Enter to add “' + esc(lastMultiToken(st.input.value)) + '”' : st.emptyText}</div>`;
+  if(!items.length && !st.addHere.length) html += `<div class="combo-empty">${q ? 'No match — press Enter to add “' + esc(lastMultiToken(st.input.value)) + '”' : st.emptyText}</div>`;
   html += `<div class="combo-foot"><button type="button" class="combo-done">Done</button></div>`;
   st.items = items; if(st.active >= items.length) st.active = items.length ? 0 : -1;
   return html;
@@ -3799,6 +3813,10 @@ function renderComboMenu(filterText){
       showToast(`Removed “${val}” from the ${f.name} list`, { label: 'Undo', fn: undoFn });
     });
   });
+  comboMenuEl.querySelectorAll('.combo-addhere').forEach(btn => btn.addEventListener('click', ev => {
+    ev.preventDefault(); ev.stopPropagation();
+    addTypedUnder(st, st.addHere[parseInt(btn.dataset.add, 10)]);
+  }));
   comboMenuEl.querySelectorAll('.combo-opt').forEach(el=>{
     el.addEventListener('click', ()=> pickComboOption(parseInt(el.dataset.i,10)));
     el.addEventListener('mouseenter', ()=>{ st.active = parseInt(el.dataset.i,10); comboMenuEl.querySelectorAll('.combo-opt').forEach(x=>x.classList.toggle('active', x===el)); });
@@ -3845,6 +3863,27 @@ function pickComboOption(i){
   input.value = val;
   input.dispatchEvent(new Event('input', {bubbles:true}));
   input.dispatchEvent(new Event('change', {bubbles:true}));
+}
+/* "+ Add … under <heading>": the typed name joins that main category's (or subcategory's) list and is ticked */
+function addTypedUnder(st, parent){
+  const f = st.input._field, v = lastMultiToken(st.input.value);
+  if(!f || !v || parent === undefined) return;
+  if(f.type === 'combo-sub'){
+    const k = Object.keys(CATEGORY_SUBCATS).find(c => c.toLowerCase() === String(parent).toLowerCase()) || parent;
+    CATEGORY_SUBCATS[k] = CATEGORY_SUBCATS[k] || [];
+    if(!hasOpt(CATEGORY_SUBCATS[k], v)) CATEGORY_SUBCATS[k].push(v);
+  } else if(f.type === 'combo-subsub'){
+    const k = subSubKey(parent); SUBSUBCATS[k] = SUBSUBCATS[k] || [];
+    if(!hasOpt(SUBSUBCATS[k], v)) SUBSUBCATS[k].push(v);
+  } else return;
+  spliceCI(customOptions[removedKey(f)], v);
+  scheduleConfigSave();
+  const list = splitMulti(st.input.value); list.pop();
+  if(!list.some(x => x.toLowerCase() === v.toLowerCase())) list.push(v);
+  st.input.value = joinMulti(list);
+  if(st.input._liveSet) st.input._liveSet(st.input.value);
+  st.dirty = true; st.filter = ''; st.active = -1;
+  renderComboMenu('');
 }
 /* Wire an input as a combo. Returns the wrapper (input + arrow button). */
 function makeCombo(input, getOptions, emptyText){
@@ -4341,7 +4380,7 @@ let SUBSUBCATS = {};
 const GENERAL_SUBSUB = "";   // values typed when the product has no subcategory yet
 function subSubListFor(sub){ const k = Object.keys(SUBSUBCATS).find(c => c.toLowerCase() === String(sub).toLowerCase()); return k !== undefined ? SUBSUBCATS[k] : null; }
 function subSubGroupsFor(row){
-  const groups = splitMulti(row ? row.values[IDX["Subcategory"]] : "").map(sb => ({ label: sb, items: (subSubListFor(sb) || []).slice() })).filter(g => g.items.length);
+  const groups = splitMulti(row ? row.values[IDX["Subcategory"]] : "").map(sb => ({ label: sb, items: (subSubListFor(sb) || []).slice(), parent: sb }));
   const gen = SUBSUBCATS[GENERAL_SUBSUB] || [];
   if(gen.length) groups.push({ label: 'General', items: gen.slice() });
   return groups;
@@ -4374,7 +4413,8 @@ function needsMlUnit(row){ return catsOf(row).some(c => CAPACITY_ML_CATEGORIES.s
 /* Subcategory choices grouped under each chosen category (shown as headings in the dropdown) */
 function subGroupsFor(row){
   const cats = catsOf(row);
-  return cats.map(c => ({ label: c, items: (catListFor(c) || []).slice() })).filter(g => g.items.length);
+  const live = cats.filter(c => dynamicCategories.some(d => d.toLowerCase() === c.toLowerCase()) || catListFor(c));
+  return live.map(c => ({ label: dynamicCategories.find(d => d.toLowerCase() === c.toLowerCase()) || c, items: (catListFor(c) || []).slice(), parent: c }));
 }
 /* After the categories change: keep every subcategory / material that still fits one of
    them (or that was typed by hand and belongs to no category); drop only the ones that
@@ -6423,6 +6463,89 @@ function mtX(title, onClick){
   x.onclick = e => { e.preventDefault(); e.stopPropagation(); onClick(); };
   return x;
 }
+/* A name in Manage Lists you can click and retype. Enter or clicking away saves; Esc puts it back. */
+function mtName(value, cls, onRename){
+  const inp = document.createElement('input'); inp.className = 'mt-name ' + cls; inp.value = value; inp.title = 'Click to rename';
+  inp.size = Math.max(4, value.length + 1); inp.spellcheck = false;
+  inp.addEventListener('click', e => e.stopPropagation());
+  inp.addEventListener('input', () => { inp.size = Math.max(4, inp.value.length + 1); });
+  const commit = () => {
+    if(inp._done) return; inp._done = true;
+    const v = inp.value.trim();
+    if(!v || v === value){ inp.value = value; inp._done = false; return; }
+    onRename(v);
+  };
+  inp.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if(e.key === 'Enter'){ e.preventDefault(); inp.blur(); }
+    else if(e.key === 'Escape'){ e.preventDefault(); inp.value = value; inp.blur(); }
+  });
+  inp.addEventListener('blur', commit);
+  return inp;
+}
+/* Rename a value inside one field on products (only products that pass `which`). Returns how many changed. */
+function renameOnProducts(fieldName, from, to, which){
+  const i = IDX[fieldName]; if(i === undefined) return 0;
+  const snap = cloneRows(); let n = 0;
+  rows.forEach(r => {
+    if(which && !which(r)) return;
+    const parts = splitMulti(r.values[i]);
+    if(!parts.some(p => p.toLowerCase() === from.toLowerCase())) return;
+    const out = [];
+    parts.forEach(p => { const nv = p.toLowerCase() === from.toLowerCase() ? to : p; if(!out.some(x => x.toLowerCase() === nv.toLowerCase())) out.push(nv); });
+    r.values[i] = joinMulti(out); stampEdit(r); n++;
+  });
+  if(n) syncRowsDiff(snap, rows);
+  return n;
+}
+function renameInList(list, from, to){
+  if(!Array.isArray(list)) return;
+  const at = list.findIndex(x => String(x).toLowerCase() === from.toLowerCase()); if(at < 0) return;
+  if(list.some((x, j) => j !== at && String(x).toLowerCase() === to.toLowerCase())) list.splice(at, 1); else list[at] = to;
+}
+function moveMapKey(map, from, to){
+  const k = Object.keys(map).find(c => c.toLowerCase() === from.toLowerCase()); if(k === undefined) return;
+  const t = Object.keys(map).find(c => c !== k && c.toLowerCase() === to.toLowerCase());
+  if(t !== undefined){ if(Array.isArray(map[t]) && Array.isArray(map[k])) map[k].forEach(v => { if(!hasOpt(map[t], v)) map[t].push(v); }); }
+  else map[to] = map[k];
+  delete map[k];
+}
+function renameMainCategory(from, to){
+  renameInList(dynamicCategories, from, to);
+  moveMapKey(CATEGORY_SUBCATS, from, to);
+  moveMapKey(MATERIALS_BY_CATEGORY, from, to);
+  if(typeof NOT_APPLICABLE === 'object') moveMapKey(NOT_APPLICABLE, from, to);
+  spliceCI(customOptions['__removed__Main Category'], to);
+  if(mgOpenCats.has(from)){ mgOpenCats.delete(from); mgOpenCats.add(to); }
+  const n = renameOnProducts('Main Category', from, to);
+  try{ logActivity(`Main category “${from}” renamed to “${to}”${n ? ' on ' + n + ' product(s)' : ''}`); }catch(e){}
+  showToast(`Renamed to “${to}”${n ? ' · ' + n + ' product(s) updated' : ''}`);
+  renderManageModal(); onListsChanged();
+}
+function renameSubcategory(cat, from, to){
+  renameInList(CATEGORY_SUBCATS[cat], from, to);
+  // its 3rd level goes with it (copied if another main category still uses the old name)
+  const stillUsed = Object.keys(CATEGORY_SUBCATS).some(c => hasOpt(CATEGORY_SUBCATS[c], from));
+  const ok = Object.keys(SUBSUBCATS).find(k => k.toLowerCase() === from.toLowerCase());
+  if(ok !== undefined){
+    if(stillUsed){ const nk = subSubKey(to); SUBSUBCATS[nk] = SUBSUBCATS[nk] || []; (SUBSUBCATS[ok] || []).forEach(v => { if(!hasOpt(SUBSUBCATS[nk], v)) SUBSUBCATS[nk].push(v); }); }
+    else moveMapKey(SUBSUBCATS, from, to);
+  }
+  spliceCI(customOptions['__removed__Subcategory'], to);
+  const inCat = r => catsOf(r).some(c => c.toLowerCase() === cat.toLowerCase());
+  const n = renameOnProducts('Subcategory', from, to, stillUsed ? inCat : null);
+  try{ logActivity(`Subcategory “${from}” renamed to “${to}”${n ? ' on ' + n + ' product(s)' : ''}`); }catch(e){}
+  showToast(`Renamed to “${to}”${n ? ' · ' + n + ' product(s) updated' : ''}`);
+  renderManageModal(); onListsChanged();
+}
+function renameThirdLevel(sub, from, to){
+  renameInList(SUBSUBCATS[subSubKey(sub)], from, to);
+  spliceCI(customOptions['__removed__Sub-Subcategory'], to);
+  const n = renameOnProducts('Sub-Subcategory', from, to, r => subsOf(r).some(x => x.toLowerCase() === sub.toLowerCase()));
+  try{ logActivity(`3rd level “${from}” renamed to “${to}”${n ? ' on ' + n + ' product(s)' : ''}`); }catch(e){}
+  showToast(`Renamed to “${to}”${n ? ' · ' + n + ' product(s) updated' : ''}`);
+  renderManageModal(); onListsChanged();
+}
 function subSubKey(sub){ const k = Object.keys(SUBSUBCATS).find(c => c.toLowerCase() === String(sub).toLowerCase()); return k !== undefined ? k : sub; }
 function buildCategoryTree(){
   const wrap = document.createElement('div'); wrap.className = 'mt-wrap';
@@ -6449,7 +6572,7 @@ function buildCategoryTree(){
     const box = document.createElement('div'); box.className = 'mt-cat' + (open ? ' open' : '');
     const head = document.createElement('div'); head.className = 'mt-cat-head';
     head.innerHTML = '<span class="mt-caret">▸</span>';
-    const nm = document.createElement('span'); nm.className = 'mt-cat-name'; nm.textContent = cat;
+    const nm = mtName(cat, 'mt-cat-name', v => renameMainCategory(cat, v));
     const third = subs.reduce((n, sb) => n + ((subSubListFor(sb) || []).length), 0);
     const cnt = document.createElement('span'); cnt.className = 'mt-count';
     cnt.textContent = `${subs.length} sub${subs.length === 1 ? '' : 's'}` + (third ? ` · ${third} 3rd-level` : '');
@@ -6464,7 +6587,7 @@ function buildCategoryTree(){
       subs.slice().forEach(sub => {
         const sb = document.createElement('div'); sb.className = 'mt-sub';
         const line = document.createElement('div'); line.className = 'mt-sub-line';
-        const sn = document.createElement('span'); sn.className = 'mt-sub-name'; sn.textContent = sub;
+        const sn = mtName(sub, 'mt-sub-name', v => renameSubcategory(cat, sub, v));
         const mv = document.createElement('select'); mv.className = 'mt-move'; mv.title = 'Move this subcategory to another main category';
         mv.innerHTML = '<option value="">Move to…</option>';
         dynamicCategories.filter(c => c !== cat).forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; mv.appendChild(o); });
@@ -6482,7 +6605,7 @@ function buildCategoryTree(){
         const l3 = document.createElement('div'); l3.className = 'mt-l3';
         const list = subSubListFor(sub) || [];
         list.slice().forEach(v => {
-          const ch = document.createElement('span'); ch.className = 'mt-chip'; ch.textContent = v;
+          const ch = document.createElement('span'); ch.className = 'mt-chip'; ch.appendChild(mtName(v, 'mt-chip-name', nv => renameThirdLevel(sub, v, nv)));
           ch.appendChild(mtX('Remove', () => { spliceCI(SUBSUBCATS[subSubKey(sub)], v); chipRemembered('3rd level', v, true); renderManageModal(); onListsChanged(); }));
           l3.appendChild(ch);
         });
