@@ -174,6 +174,11 @@
   .f-translate-btn svg{width:14px;height:14px;}
 
   .image-cell{position:relative;display:inline-flex;align-items:center;padding:0;}
+  .img-uploading{position:relative;display:block;width:100%;height:100%;}
+  .img-uploading img{width:100%;height:100%;object-fit:cover;opacity:.55;display:block;}
+  .img-up-label{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:5px;background:rgba(26,26,26,.72);color:#fff;font-size:10px;font-weight:600;padding:3px 2px;letter-spacing:.02em;}
+  .img-up-spin{width:9px;height:9px;border:1.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:imgspin .8s linear infinite;}
+  @keyframes imgspin{to{transform:rotate(360deg)}}
   .img-thumb{width:var(--thumb-size);height:var(--thumb-size);flex-shrink:0;border-radius:6px;border:1.5px dashed var(--hairline-strong);background:var(--ivory-2);display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;padding:0;transition:width 0.15s ease, height 0.15s ease;}
   .img-thumb:hover{border-color:var(--brass);background:var(--brass-light);}
   .img-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
@@ -1228,7 +1233,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.17.6</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.19.1</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1521,7 +1526,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.17.6';
+const APP_VERSION = '2026.12.19.1';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -2232,9 +2237,30 @@ async function uploadProductImage(file, rowId){
   const { error } = await sb.storage.from(IMAGE_BUCKET).upload(path, file, { upsert:true, cacheControl:'31536000' });
   if(error){ alert('Image upload failed: ' + error.message); return null; }
   const { data } = sb.storage.from(IMAGE_BUCKET).getPublicUrl(path);
-  const tb = await thumbP;
-  if(tb){ try{ await uploadThumb(path, tb); }catch(e){} }
+  thumbP.then(tb => { if(tb) uploadThumb(path, tb).catch(() => {}); });   // small copy follows in the background
   return data.publicUrl;
+}
+/* While a photo is uploading: show it at once with "Uploading…", and ignore more picks for that product */
+const photoUploads = new Map();   // row id → local preview
+function uploadingHTML(rowId, style){
+  return `<span class="img-uploading"><img src="${photoUploads.get(rowId)}" alt=""${style || ''}><span class="img-up-label"><span class="img-up-spin"></span>Uploading…</span></span>`;
+}
+async function startPhotoUpload(row, file, label, done){
+  if(photoUploads.has(row.id)){ showToast('This photo is still uploading — please wait a moment'); return; }
+  photoUploads.set(row.id, URL.createObjectURL(file));
+  done();
+  const oldUrl = row.values[IDX["Product Image"]];
+  let url = null;
+  try{ url = await uploadProductImage(file, row.id); }
+  finally{
+    URL.revokeObjectURL(photoUploads.get(row.id)); photoUploads.delete(row.id);
+  }
+  if(url){
+    mutateWithHistory(label, () => { row.values[IDX["Product Image"]] = url; stampEdit(row); });
+    deleteProductImageByUrl(oldUrl);
+    showToast('Photo uploaded');
+  }
+  done();
 }
 
 /* ---- Fast photos: every photo also gets a small copy (≈20 KB instead of several MB) in thumbs/.
@@ -5394,22 +5420,14 @@ function buildRowTr(row, rIdx, dupeInfo){
         thumbBtn.className = 'img-thumb';
         thumbBtn.title = 'Upload from desktop';
         const imgUrl = row.values[cIdx];
-        thumbBtn.innerHTML = imgUrl ? imgTag(imgUrl) : UPLOAD_ICON;
+        thumbBtn.innerHTML = photoUploads.has(row.id) ? uploadingHTML(row.id) : imgUrl ? imgTag(imgUrl) : UPLOAD_ICON;
         const fileInput = document.createElement('input');
         fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none';
-        thumbBtn.addEventListener('click', () => fileInput.click());
-        fileInput.addEventListener('change', async e => {
+        thumbBtn.addEventListener('click', () => { if(photoUploads.has(row.id)){ showToast('This photo is still uploading — please wait a moment'); return; } fileInput.click(); });
+        fileInput.addEventListener('change', e => {
           const file = e.target.files[0];
           if(!file) return;
-          const oldUrl = row.values[cIdx];
-          thumbBtn.innerHTML = '…';
-          const url = await uploadProductImage(file, row.id);
-          if(!url) { renderBody(); return; }
-          mutateWithHistory(`Row ${rIdx+1}: image uploaded (${file.name})`, ()=>{
-            row.values[cIdx] = url;
-            stampEdit(row);
-          });
-          deleteProductImageByUrl(oldUrl);
+          startPhotoUpload(row, file, `Row ${rIdx+1}: image uploaded (${file.name})`, () => renderBody());
         });
         wrap.appendChild(thumbBtn); wrap.appendChild(fileInput);
         if(imgUrl){
@@ -5653,7 +5671,7 @@ function buildCard(row, status, pct, rowStarted, sel, placed, sold, issue){
           onfocus="this.select()" onkeydown="posKey(event, this, ri(${id}))" onchange="setPosition(ri(${id}), this.value, this)">` : ``}
         ${sold ? `<span class="sold-seqnum mseq"></span>` : ``}
       </div>
-      <div class="mcard-thumb">${imgUrl ? imgTag(imgUrl) : `<span class="mcard-noimg">No photo</span>`}</div>
+      <div class="mcard-thumb">${photoUploads.has(row.id) ? uploadingHTML(row.id) : imgUrl ? imgTag(imgUrl) : `<span class="mcard-noimg">No photo</span>`}</div>
       <div class="mcard-body">
         <div class="mcard-title${name?'':' untitled'}">${name ? escHtml(name) : (rowStarted ? 'Untitled product' : 'Empty row')}</div>
         <div class="mcard-sub">${rowStarted ? escHtml(subLine) : 'Tap to start entering a product'}</div>
@@ -5710,7 +5728,7 @@ function renderBody(){
 
    {   // ---- phone card: reused when nothing on it changed, so moving/deleting is instant
     const sold = isSold(row), sel = selectedRowIds.has(row.id), placed = isPlaced(row);
-    const sig = [row.values[IDX["Product Name EN"]], row.values[IDX["SKU"]], row.values[IDX["Main Category"]], row.values[IDX["Regular Price"]], row.values[IDX["Product Image"]], status, issue, rowLine(row, dupeInfo).text, noteOf(row), sel, placed, sold, rowStarted, !!copiedRowValues, rows[0] === row].join('\u0001');
+    const sig = [row.values[IDX["Product Name EN"]], row.values[IDX["SKU"]], row.values[IDX["Main Category"]], row.values[IDX["Regular Price"]], row.values[IDX["Product Image"]], photoUploads.has(row.id), status, issue, rowLine(row, dupeInfo).text, noteOf(row), sel, placed, sold, rowStarted, !!copiedRowValues, rows[0] === row].join('\u0001');
     let c = cardCache.get(row.id);
     if(!c || c.sig !== sig){ c = { el: buildCard(row, status, pct, rowStarted, sel, placed, sold, rowLine(row, dupeInfo)), sig }; cardCache.set(row.id, c); }
     const card = c.el;
@@ -7102,24 +7120,15 @@ function buildFocusedImageField(f, row, cIdx){
   const box = document.createElement('div');
   box.style.cssText = 'position:relative;width:220px;height:220px;border:1.5px dashed var(--hairline-strong);background:var(--white);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;';
   const imgUrl = row.values[cIdx];
-  box.innerHTML = imgUrl ? imgTag(imgUrl, ' style="width:100%;height:100%;object-fit:cover;"') : UPLOAD_ICON;
+  box.innerHTML = photoUploads.has(row.id) ? uploadingHTML(row.id, ' style="width:100%;height:100%;object-fit:cover;"') : imgUrl ? imgTag(imgUrl, ' style="width:100%;height:100%;object-fit:cover;"') : UPLOAD_ICON;
 
   const fileInput = document.createElement('input');
   fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none';
-  box.addEventListener('click', () => fileInput.click());
-  fileInput.addEventListener('change', async e => {
+  box.addEventListener('click', () => { if(photoUploads.has(row.id)){ showToast('This photo is still uploading — please wait a moment'); return; } fileInput.click(); });
+  fileInput.addEventListener('change', e => {
     const file = e.target.files[0];
     if(!file) return;
-    const oldUrl = row.values[cIdx];
-    box.innerHTML = '…';
-    const url = await uploadProductImage(file, row.id);
-    if(!url){ renderFocusedMode(); return; }
-    mutateWithHistory(`Row ${focusedRowIdx+1}: image uploaded (${file.name})`, ()=>{
-      row.values[cIdx] = url;
-      stampEdit(row);
-    });
-    deleteProductImageByUrl(oldUrl);
-    renderFocusedMode();
+    startPhotoUpload(row, file, `Row ${focusedRowIdx+1}: image uploaded (${file.name})`, () => { renderFocusedMode(); renderBody(); });
   });
 
   wrap.appendChild(box);
