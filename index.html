@@ -219,7 +219,7 @@
   .sold-note{display:none;margin:0 32px 10px;padding:8px 14px;border-radius:4px;background:#F6EDE4;border:1px solid #E2CDBB;color:#7A3B2E;font-size:12.5px;}
   body.sold-mode .sold-note{display:block;}
   .pos-num.sold-num{color:#7A3B2E;font-weight:600;}
-  .pos-num.sold-num.mpos{display:block;margin-top:8px;width:34px;text-align:center;font-size:12px;min-width:0;}
+  .pos-num.sold-num.mpos{display:block;margin-top:8px;width:max(34px, calc(4ch + 14px));text-align:center;font-size:12px;min-width:0;}
   body.sold-mode .bulk-bar .sold-on-btn, body.sold-mode .bulk-bar .bulk-move{display:none;}
   .fh-sold-btn{font:inherit;font-size:11px;padding:3px 10px;border-radius:20px;border:1px solid #B9A38B;background:transparent;color:#7A3B2E;cursor:pointer;}
   .fh-sold-btn.on{background:#7A3B2E;border-color:#7A3B2E;color:#F6EDE4;}
@@ -643,11 +643,11 @@
 <style>
 
   /* editable position number */
-  .pos-input{width:36px;height:22px;padding:0 3px;border:1px solid transparent;border-radius:4px;background:transparent;text-align:center;font:inherit;font-size:11.5px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;cursor:text;}
+  .pos-input{width:max(36px, calc(4ch + 8px));height:22px;padding:0 3px;border:1px solid transparent;border-radius:4px;background:transparent;text-align:center;font:inherit;font-size:11.5px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;cursor:text;}
   .pos-input:hover{border-color:var(--hairline-strong);background:var(--white);}
   .pos-input:focus{outline:none;border-color:var(--brass);background:var(--white);box-shadow:0 0 0 2px rgba(199,167,100,0.2);}
-  .pos-num{display:inline-block;min-width:36px;text-align:center;}
-  .pos-input.mpos{display:block;margin-top:8px;width:34px;height:28px;font-size:12px;border-color:var(--hairline-strong);background:var(--white);border-radius:6px;}
+  .pos-num{display:inline-block;min-width:36px;text-align:center;white-space:nowrap;}
+  .pos-input.mpos{display:block;margin-top:8px;width:max(34px, calc(4ch + 14px));height:28px;font-size:12px;border-color:var(--hairline-strong);background:var(--white);border-radius:6px;}
   #tbody tr.just-moved td{animation:justMoved 1.6s ease;}
   .mcard.just-moved{animation:justMovedCard 1.6s ease;}
   @keyframes justMoved{0%,40%{background-color:#F3E6C4 !important;}100%{}}
@@ -843,7 +843,7 @@
   body.rows-compact .rowno, body.rows-compact .rowno-head{box-sizing:border-box;width:92px;min-width:92px;max-width:92px;white-space:nowrap;padding-left:4px !important;padding-right:4px !important;}
   body.rows-compact .rowno .rowtop{gap:3px;justify-content:flex-start;}
   body.rows-compact .rowno input.row-select{margin:0 2px 0 0;}
-  body.rows-compact .rowno .pos-input{width:31px;min-width:0;padding-left:1px;padding-right:1px;}
+  body.rows-compact .rowno .pos-input{width:max(31px, calc(4ch + 4px));min-width:0;padding-left:1px;padding-right:1px;}
   body.rows-compact .rowno .row-more{width:18px;}
   .rowno .status-dot{display:none !important;}
   #tbody td.rowno.rn-ok{background:#D3EBDB !important;}
@@ -857,7 +857,7 @@
   body.sold-mode .rowno .rowtop{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"sel . more" "num num num" "sold sold sold";align-items:center;justify-items:start;row-gap:7px;margin:0;}
   body.sold-mode .rowno .row-select{grid-area:sel;margin:0;width:16px;height:16px;}
   body.sold-mode .rowno .row-more{grid-area:more;display:inline-flex !important;width:20px;justify-self:end;}
-  body.sold-mode .rowno .pos-input, body.sold-mode .rowno .pos-num{grid-area:num;box-sizing:border-box;width:46px;height:26px;line-height:24px;padding:0;margin:0;text-align:center;font-size:13px;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--hairline-strong);border-radius:5px;}
+  body.sold-mode .rowno .pos-input, body.sold-mode .rowno .pos-num{grid-area:num;box-sizing:border-box;width:max(46px, calc(4ch + 14px));height:26px;line-height:24px;padding:0;margin:0;text-align:center;font-size:13px;font-weight:600;color:var(--ink);background:#fff;border:1px solid var(--hairline-strong);border-radius:5px;}
   body.sold-mode .rowno .sold-seqcol{grid-area:sold;display:inline-block;font-size:11px;font-weight:700;letter-spacing:.02em;color:#fff;background:#B3412E;border-radius:4px;padding:2px 7px;line-height:16px;white-space:nowrap;font-variant-numeric:tabular-nums;}
   body.sold-mode .rowno .status-dot, body.sold-mode .rowno .drag-handle, body.sold-mode .rowno .rowbtns, body.sold-mode .rowno .sold-tag{display:none !important;}
   body.sold-mode th.rowno-head{text-align:left;}
@@ -1228,7 +1228,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.19.3</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.19.4</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1521,7 +1521,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.19.3';
+const APP_VERSION = '2026.12.19.4';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
