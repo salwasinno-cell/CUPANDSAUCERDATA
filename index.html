@@ -1233,7 +1233,7 @@ applyPhoneLayout(computePhoneLayout());
           <button type="button" onclick="closeMoreMenu(); copyAsJSON(event)">Copy all as JSON</button>
           <div class="more-sep"></div>
           <button type="button" class="danger" onclick="closeMoreMenu(); openClearSheetModal()">Clear sheet…</button>
-          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.19.1</span> · <strong id="fieldCountTop">–</strong> fields</div>
+          <div class="nb-menu-foot"><span class="app-version" title="Version of this tool running on this device">Version 2026.12.19.2</span> · <strong id="fieldCountTop">–</strong> fields</div>
         </div>
       </div>
       <button class="nb-add" onclick="addRow()">+ Add product</button>
@@ -1526,7 +1526,7 @@ applyPhoneLayout(computePhoneLayout());
    ======================================================================== */
 /* ---- Version check: when a newer version of this page is uploaded, every open device
    shows a bar to reload it (old copies left open are what cause old bugs to come back). ---- */
-const APP_VERSION = '2026.12.19.1';
+const APP_VERSION = '2026.12.19.2';
 const OPTIONS_ARCHIVE_KEY = 'cs_pde_options_archive_v1';
 const PRIOR_DEVICE_LISTS = (function(){
   const out = [];
@@ -2381,11 +2381,27 @@ async function runImageCleanup(){
 }
 setInterval(runImageCleanup, 60 * 1000);
 
+/* The database hands out at most 1000 rows per request, so every read of the products table
+   goes page by page until it has them all (with more than 1000 rows, a single read silently
+   missed the rest — products vanished and the numbers shifted). */
+const PAGE_ROWS = 1000;
+async function fetchAllProducts(cols, orderCols){
+  const all = [];
+  for(let from = 0; ; from += PAGE_ROWS){
+    let q = sb.from('products').select(cols);
+    (orderCols || ['id']).forEach(c => { q = q.order(c, { ascending:true }); });
+    const { data, error } = await q.range(from, from + PAGE_ROWS - 1);
+    if(error) return { data: null, error };
+    all.push(...(data || []));
+    if(!data || data.length < PAGE_ROWS) break;
+  }
+  return { data: all, error: null };
+}
 /* ---- Initial data load ---- */
 async function fetchAllData(){
   // products, settings and history load at the same time
   const [prodRes, cfgRes, actRes, patchRes] = await Promise.all([
-    sb.from('products').select('*').order('created_at', { ascending:true }).order('id', { ascending:true }),
+    fetchAllProducts('*', ['created_at', 'id']),
     sb.from('app_config').select('data').eq('id',1).maybeSingle(),
     sb.from('activity_log').select('*').order('at', { ascending:false }).limit(200),
     Promise.resolve().then(() => sb.rpc('patch_product_values', { p_id: -1, p_idx: [], p_vals: [], p_updated_by: 'check' })).catch(e => ({ error: e }))
@@ -4235,7 +4251,7 @@ async function syncCheck(){
   syncRunning = true;
   try{
     const cols = HAS_SORT_COLUMN ? 'id,updated_at,sort_order' : 'id,updated_at';
-    const { data, error } = await sb.from('products').select(cols);
+    const { data, error } = await fetchAllProducts(cols, ['id']);
     if(error || !Array.isArray(data)) return;
     if(saveRunning || saveQueue.size || pendingDeletes.size){ scheduleSyncCheck(2000); return; }   // we changed something meanwhile
     lastSyncAt = Date.now();
@@ -4297,7 +4313,7 @@ async function reconcileOrder(){
   if(!HAS_SORT_COLUMN || SUPABASE_NOT_CONFIGURED) return;
   if(orderFlushing || rows.some(r => r._orderUnsaved) || Date.now() < orderLockUntil){ clearTimeout(orderReconcileTimer); orderReconcileTimer = setTimeout(reconcileOrder, 2000); return; }
   const v0 = orderVersion;
-  const { data, error } = await sb.from('products').select('id,sort_order');
+  const { data, error } = await fetchAllProducts('id,sort_order', ['id']);
   if(error || !Array.isArray(data)) return;
   // something was moved while we were reading → this answer is already out of date; check again later
   if(orderVersion !== v0 || orderFlushing || rows.some(r => r._orderUnsaved) || Date.now() < orderLockUntil){ clearTimeout(orderReconcileTimer); orderReconcileTimer = setTimeout(reconcileOrder, 2000); return; }
